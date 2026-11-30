@@ -40,6 +40,8 @@ td.r{width:150px;white-space:nowrap}
 .rs button.on-ok{background:var(--ok);color:#fff}.rs button.on-ko{background:#c0392b;color:#fff}.rs button.on-nt{background:var(--warn);color:#fff}
 tr.cm td{border-top:0;padding-top:0}
 tr.cm textarea{width:100%;min-height:44px;resize:vertical;font:inherit;font-size:.85rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.gcm{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.gcm,.lcm{margin:12px 0}.gcm label,.lcm label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}.lcm{padding:0 14px 12px}
+.gcm textarea,.lcm textarea{width:100%;min-height:56px;resize:vertical;font:inherit;font-size:.85rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .act{display:flex;gap:8px;flex-wrap:wrap}
 .btn{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:6px 14px;font:inherit;font-size:.88rem;cursor:pointer}
 .btn.sec{background:transparent;color:var(--acc)}
@@ -70,8 +72,10 @@ tr.cm textarea{width:100%;min-height:44px;resize:vertical;font:inherit;font-size
   <div class="act"><button class="btn" id="copy">Copier le rapport</button><button class="btn sec" id="dl">Télécharger .md</button><button class="btn sec" id="rst">Réinitialiser</button></div>
 </div>
 
+<div class="gcm"><label for="c-global">Commentaire global</label><textarea id="c-global" data-c="global" placeholder="Commentaire général sur le milestone (impression d'ensemble, points transverses…)"></textarea></div>
+
 <!-- LOT 3 — dernier lot : validation humaine (Q1) -->
-<details class="lot" open>
+<details class="lot" open data-lot="LOT-3">
   <summary>LOT-3 — Export et notifications <span class="tag last">dernier lot · Q1</span> <span class="tag hum">👤 2 issues à validation humaine</span></summary>
 
   <section class="issue">
@@ -106,10 +110,12 @@ tr.cm textarea{width:100%;min-height:44px;resize:vertical;font:inherit;font-size
       </tbody>
     </table>
   </section>
+
+  <div class="lcm"><label for="c-lot-3">Commentaire du lot LOT-3</label><textarea id="c-lot-3" data-c="lot-LOT-3" placeholder="Commentaire sur ce lot (constat transverse, réserve, motif de refus…)"></textarea></div>
 </details>
 
 <!-- LOT 2 — déjà validé : rappel -->
-<details class="lot">
+<details class="lot" data-lot="LOT-2">
   <summary>LOT-2 — Tableau de bord <span class="tag auto">validé (GATE LOT)</span> <span class="tag auto">rappel</span></summary>
   <section class="issue">
     <h3>#37 — Widget « activité 7 jours »</h3>
@@ -119,9 +125,11 @@ tr.cm textarea{width:100%;min-height:44px;resize:vertical;font:inherit;font-size
       <tbody><tr class="auto"><td class="r">✔</td><td class="n">1</td><td>Ouvrir le tableau de bord</td><td>Graphique 7 jours affiché, valeurs = jeu de données</td><td class="t"><span class="tag hum">HUMAIN</span></td></tr></tbody>
     </table>
   </section>
+
+  <div class="lcm"><label for="c-lot-2">Commentaire du lot LOT-2</label><textarea id="c-lot-2" data-c="lot-LOT-2" placeholder="Commentaire sur ce lot (constat transverse, réserve, motif de refus…)"></textarea></div>
 </details>
 
-<p class="note">Q1 « Le lot LOT-3 est-il validé ? » porte sur les cases ci-dessus. Q2 (milestone) et Q3 (maquette marketing) suivent. Cliquer « Copier le rapport » et le coller dans le chat en complément de la réponse à Q1 : un KO ou un commentaire d'écart sert de motif de refus. La saisie est conservée dans ce navigateur.</p>
+<p class="note">Q1 « Le lot LOT-3 est-il validé ? » porte sur les cases ci-dessus. Q2 (milestone) et Q3 (maquette marketing) suivent. Les zones de commentaire global et par lot sont reprises dans le rapport. Cliquer « Copier le rapport » et le coller dans le chat en complément de la réponse à Q1 : un KO ou un commentaire d'écart sert de motif de refus. La saisie est conservée dans ce navigateur.</p>
 </main>
 <div id="toast"></div>
 <script>
@@ -150,11 +158,18 @@ tr.cm textarea{width:100%;min-height:44px;resize:vertical;font:inherit;font-size
     var ok=0,ko=0,nt=0,L=[],cur='';
     rows.forEach(function(r){var d=g(r.dataset.id);if(d.v==='ok')ok++;if(d.v==='ko')ko++;if(d.v==='nt')nt++;});
     L.push('# Rapport de test — milestone v5.12.0 — LOT-3','','Version QUALIF : 5.12.0.3 · '+new Date().toISOString().slice(0,16).replace('T',' '),'','**Résumé** : '+ok+' OK · '+ko+' KO · '+nt+' NON TESTABLES · '+(rows.length-ok-ko-nt)+' PAS FAITS ('+rows.length+' scénarios HUMAIN)','');
+    function cmt(id,h){var c=g(id).c.trim();if(c){L.push(h,'');c.split(NL).forEach(function(x){L.push('> '+x)});L.push('')}}
+    cmt('global','## Commentaire global');
+    var lot='';
     rows.forEach(function(r){var d=g(r.dataset.id);
-      if(r.dataset.issue!==cur){if(cur)L.push('');cur=r.dataset.issue;L.push('## '+cur,'')}
+      var rl=r.closest('details.lot').dataset.lot;
+      if(rl!==lot){if(lot)L.push('');lot=rl;cur='';L.push('## '+lot,'');cmt('lot-'+lot,'### Commentaire du lot '+lot)}
+      if(r.dataset.issue!==cur){if(cur)L.push('');cur=r.dataset.issue;L.push('### '+cur,'')}
       var res=d.v==='ok'?'OK':d.v==='ko'?'KO':d.v==='nt'?'NON TESTABLE':'PAS FAIT';
       L.push('- Scénario '+r.dataset.n+' — '+r.dataset.act+' : **'+res+'**');
       if(d.c.trim()){d.c.trim().split(NL).forEach(function(x){L.push('  > '+x)})}});
+    [].slice.call(document.querySelectorAll('details.lot')).forEach(function(l){
+      if(!l.querySelector('tr.sc')){var c=g('lot-'+l.dataset.lot).c.trim();if(c){L.push('','## '+l.dataset.lot,'');cmt('lot-'+l.dataset.lot,'### Commentaire du lot '+l.dataset.lot)}}});
     L.push('','Décision proposée : '+(ko?'REFUS (KO présents)':(ok+nt<rows.length?'INCOMPLET (scénarios pas faits)':(nt?'VALIDÉ AVEC NON TESTABLES (à arbitrer)':'VALIDÉ'))));
     return L.join(NL);
   }
