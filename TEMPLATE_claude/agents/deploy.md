@@ -76,6 +76,10 @@ Gerer également les mises à jour de labels d'issues GitHub lors des transition
 
 ## Tache LABELS (ordre du teamleader)
 
+**Creation d'issue** (ordre `Issue : creer ...` du teamleader apres `ISSUE REQUISE`, `GITHUB.md` 2.3bis) : `gh issue create`
+avec le titre, le corps (constat + `fichier:ligne`), les labels (type + `PRET` ou `PLANNING`) et `--milestone "<TITLE>"` exact
+de l'ordre — refuser et signaler `BLOQUE` si l'ordre n'a pas de milestone. Poser le label de lot s'il est fourni. `ISSUE DONE : #N <url>`.
+
 Tu es le **seul** acteur qui ecrit des labels d'issues : le teamleader ordonne, tu executes avec `gh` (procedure de
 reference `commands/context/GITHUB.md` section 9). Deux formes d'ordre :
 
