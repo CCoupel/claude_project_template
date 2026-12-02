@@ -224,13 +224,25 @@ if [ -f .claude/project-config.json ]; then ctx_sync
 else for s in $(ctx_sources); do ctx_deploy "$s"; done; fi
 
 # Mods Claude Code (panneau milestone…) : chargés automatiquement depuis .claude/skills/<mod>/.
-# Copie complète, générée — gitignorée comme le reste des fichiers template.
-for src in TEMPLATE_claude/mods/*/; do
-  dest=".claude/skills/$(basename $src)"
-  mkdir -p "$dest" && cp -r "$src". "$dest/"
-  echo "  ✓ $dest"
-done
+# Copie complète, générée — gitignorée comme le reste des fichiers template. Fonction partagée avec la
+# synchronisation (etape d5) : un mod deja deploye est REMPLACE en entier (rm puis cp : un fichier retire du
+# template ne survit pas), jamais fusionne. Seuls les mods presents dans TEMPLATE_claude/mods/ sont touches —
+# un skill propre au projet (absent du template) n'est jamais modifie.
+mods_deploy() {
+  for src in TEMPLATE_claude/mods/*/; do
+    name=$(basename "$src"); dest=".claude/skills/$name"
+    if [ ! -d "$dest" ]; then st="installe"
+    elif diff -rq "$src" "$dest" >/dev/null 2>&1; then st="inchange"; else st="mis a jour"; fi
+    [ "$st" = "inchange" ] && continue
+    rm -rf "$dest" && mkdir -p "$dest" && cp -r "$src". "$dest/"
+    echo "  ✓ $dest $st ($(jq -r '.version // "?"' "$dest/.claude-plugin/plugin.json" 2>/dev/null))"
+  done
+}
+mods_deploy
 ```
+
+> Un mod mis a jour n'est rechargé par Claude Code qu'au **redémarrage de la session** (`/clear` ne suffit pas) —
+> le dire dans le rapport de fin quand `mods_deploy` a installé ou mis à jour quelque chose.
 
 #### 5. Mettre a jour TEMPLATE_claude/.template-source.json et project-config.json
 
@@ -3521,6 +3533,17 @@ AGENTS_STATUS=$(registry_status)
 # Contextes partagés (agents/context/ et commands/context/) : statut par empreinte de la source, comme les agents
 # (insensible aux placeholders et à l'en-tête) — NOUVEAU / MANQUANT / MODIFIE / INCHANGE / RELIQUAT
 CONTEXT_STATUS=$(ctx_status)
+
+# Mods (TEMPLATE_claude/mods/<mod>/ → .claude/skills/<mod>/) : copie complète, comparée au contenu
+# (aucun placeholder dans un mod) — NOUVEAU (absent) / MODIFIE (diff) / INCHANGE ; version = plugin.json
+MODS_STATUS=$(for src in TEMPLATE_claude/mods/*/; do
+  n=$(basename "$src"); d=".claude/skills/$n"
+  v_new=$(jq -r '.version // "?"' "$src.claude-plugin/plugin.json" 2>/dev/null)
+  v_old=$(jq -r '.version // "?"' "$d/.claude-plugin/plugin.json" 2>/dev/null)
+  if [ ! -d "$d" ]; then echo "NOUVEAU $n - $v_new"
+  elif diff -rq "$src" "$d" >/dev/null 2>&1; then echo "INCHANGE $n $v_old $v_new"
+  else echo "MODIFIE $n $v_old $v_new"; fi
+done)
 ```
 
 Pour chaque fichier compare, determiner le statut :
@@ -3621,6 +3644,11 @@ Synchronisation depuis github.com/<repo>
   [~] TEAMMATES_PROTOCOL — <explication courte>   ← modifie
   [=] COMMON, DEV_COMMON, GITHUB, VALIDATION_COMMON, CDP_WORKFLOWS, DEVELOPMENT, QUALITY (7 inchangés)
 
+  Mods (TEMPLATE_claude/mods/ → .claude/skills/) :
+  [~] milestone-panel  0.7.0 → 0.7.1   ← modifie (rechargé au redémarrage de la session)
+  [+] new-mod          — → 0.1.0       ← nouveau
+  [=] autres-mods                      ← inchange
+
   Teammates (table "Agents Disponibles" — documentation uniquement, agents non touchés) :
   [+] dev-plugin                          ← nouveau (stack plugin configurée, absente de la table)
   [~] dev-backend  — tech passée de Node.js à Go
@@ -3677,7 +3705,14 @@ registry_sync   # INCHANGE re-tamponnes a la version fetchee (changed_in conserv
 # Contextes partagés : NOUVEAU/MODIFIE/MANQUANT deployes avec en-tete de provenance, INCHANGE re-tamponnes —
 # registre contexts.registry[] (section "Registre des agents")
 ctx_sync
+
+# Mods : NOUVEAU/MODIFIE remplaces en entier (fonction mods_deploy de l'etape 4 du fetch), INCHANGE ignores.
+# Sans cet appel, un projet deja initialise garde indefiniment l'ancienne version du mod (ex. milestone-panel)
+mods_deploy
 ```
+
+Un mod installé ou mis à jour → l'indiquer au rapport de fin : « mods mis à jour — redémarrer la session Claude
+Code pour les recharger ».
 
 **Etape systematique — Appliquer les placeholders sur TOUS les fichiers deployes :**
 
