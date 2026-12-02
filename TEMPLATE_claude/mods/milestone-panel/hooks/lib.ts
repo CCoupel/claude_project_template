@@ -76,9 +76,8 @@ const phaseOf = (i: RawIssue) =>
  * le milestone ouvert portant une due date, le plus anciennement démarré. Toutes ses issues fermées (CI verte) :
  * il est en publication / déploiement PROD (`isReleasing`) jusqu'à sa clôture — et le reste même si le
  * milestone suivant a déjà des issues en PLANNING (non démarré tant qu'il n'a pas de due date).
- * Repli pour un projet sans aucune due date (convention antérieure) : premier milestone (SemVer) portant une
- * issue ouverte avec un label de phase autre que `PLANNING` (un plan en cours d'élaboration ne démarre pas le
- * milestone), sinon un milestone ouvert dont toutes les issues sont fermées.
+ * Règle stricte, sans repli : un milestone sans due date n'est jamais en cours, quels que soient ses labels de
+ * phase ou ses issues fermées (la due date est l'unique marqueur de démarrage, posée par `deployer`).
  */
 export const buildView = (
   rawMilestones: RawMilestone[],
@@ -89,17 +88,10 @@ export const buildView = (
   descriptions: Record<string, string> = {},
 ): View => {
   const sorted = [...rawMilestones].sort(compareMilestones)
-  const started = new Set(
-    rawIssues.filter(i => i.milestone && phaseOf(i) && !['PLANNING', 'PLAN A VALIDER'].includes(phaseOf(i)!)).map(i => i.milestone!.title),
-  )
   const isDone = (m: RawMilestone) => m.open_issues === 0 && m.closed_issues > 0
   const dated = sorted.find(m => m.due_on)
-  const working = dated
-    ? (isDone(dated) ? null : dated.title)
-    : (sorted.find(m => started.has(m.title))?.title ?? null)
-  const releasing = working
-    ? null
-    : ((dated ?? sorted.find(isDone))?.title ?? null)
+  const working = dated && !isDone(dated) ? dated.title : null
+  const releasing = dated && isDone(dated) ? dated.title : null
   const current = working ?? releasing
   const toIssue = (i: RawIssue, isClosed: boolean): Issue => ({
     number: i.number,

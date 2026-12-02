@@ -8,19 +8,20 @@ const ms = [
   { title: 'v1.2.0', due_on: null, open_issues: 1, closed_issues: 3 },
 ]
 
-test('milestone en cours = premier milestone avec une issue en phase', () => {
+test('milestone en cours = milestone ouvert portant une due date', () => {
   const issues = [
     { number: 1, title: 'a', labels: lab('EN COURS', 'BLOQUE'), milestone: { title: 'v1.3.0' } },
     { number: 2, title: 'b', labels: lab('PLANNING'), milestone: { title: 'v1.3.0' } },
     { number: 3, title: 'c', labels: lab('feature'), milestone: { title: 'v1.2.0' } },
   ]
-  const v = buildView(ms, issues, 1)
+  const dated = [{ ...ms[0], due_on: '2026-11-01T00:00:00Z' }, ms[1]]
+  const v = buildView(dated, issues, 1)
   expect(v.current).toBe('v1.3.0')
   expect(groupByPhase(v.issues).map(g => g.phase)).toEqual(['EN COURS', 'PLANNING'])
   expect(v.issues.find(i => i.number === 1)?.isBlocked).toBe(true)
 })
 
-test('sans due date, des issues seulement en PLANNING ne démarrent pas le milestone', () => {
+test('sans due date, des issues seulement en PLANNING : aucun milestone en cours', () => {
   const m = [
     { title: 'v11.5.0', due_on: null, open_issues: 4, closed_issues: 0 },
     { title: 'v11.6.0', due_on: null, open_issues: 4, closed_issues: 0 },
@@ -87,7 +88,7 @@ test('PRET est une phase : classée entre PLANNING et EN COURS', () => {
     { number: 2, title: 'b', labels: lab('LOT-2', 'PRET'), milestone: m },
     { number: 3, title: 'c', labels: lab('LOT-3', 'EN COURS'), milestone: m },
   ]
-  const v = buildView([{ title: 'v1', due_on: null, open_issues: 3, closed_issues: 0 }], issues, 0)
+  const v = buildView([{ title: 'v1', due_on: '2026-11-01', open_issues: 3, closed_issues: 0 }], issues, 0)
   expect(v.issues.map(i => i.phase)).toEqual(['PLANNING', 'PRET', 'EN COURS'])
   expect(groupByPhase(v.issues).map(g => g.phase)).toEqual(['EN COURS', 'PRET', 'PLANNING'])
 })
@@ -106,7 +107,7 @@ test('attentes de validation : PLAN A VALIDER après PLANNING, LOT A VALIDER, VA
   expect(groupByPhase(v.issues).map(g => g.phase)).toEqual(['DONE', 'A PUBLIER', 'VALIDE', 'LOT A VALIDER', 'EN QA', 'PLAN A VALIDER'])
 })
 
-test('sans due date, des issues seulement en PLAN A VALIDER ne démarrent pas le milestone', () => {
+test('sans due date, des issues seulement en PLAN A VALIDER : aucun milestone en cours', () => {
   const issues = [{ number: 1, title: 'a', labels: lab('PLAN A VALIDER'), milestone: { title: 'v1.3.0' } }]
   expect(buildView([{ title: 'v1.3.0', due_on: null, open_issues: 1, closed_issues: 0 }], issues, 0).current).toBe(null)
 })
@@ -131,7 +132,7 @@ test('arbre des lots : ordre de livraison par numéro, sous-lots sous leur paren
     { number: 4, title: 'd', labels: lab('LOT-2.1', 'DONE'), milestone: m },
     { number: 5, title: 'e', labels: lab('lot-3', 'PRET'), milestone: m },
   ]
-  const v = buildView([{ title: 'v1', due_on: null, open_issues: 5, closed_issues: 0 }], issues, 0)
+  const v = buildView([{ title: 'v1', due_on: '2026-11-01', open_issues: 5, closed_issues: 0 }], issues, 0)
   const tree = buildLotTree(v.issues)
   expect(tree.map(n => n.id)).toEqual(['LOT-2', 'LOT-3', 'LOT-10', 'SANS LOT'])
   expect(tree[0].subs.map(s => s.id)).toEqual(['LOT-2.1', 'LOT-2.2'])
@@ -223,19 +224,25 @@ test('milestones sans version (vX.0.x, vx.x.x) en dernier, même avec une progre
   expect(v.milestones.map(x => x.title)).toEqual(['v11.2.2', 'v11.3 — Ambiance', 'vX.0.x — DNS', 'vx.x.x — Scoring'])
 })
 
-test('milestone dont toutes les issues sont fermées mais encore ouvert : en cours (publication)', () => {
+test('sans due date, aucun milestone n\'est en cours : ni phase, ni issues fermées, ni milestone entièrement fermé', () => {
   const m = (title: string, open: number, closed: number) => ({ title, due_on: null, open_issues: open, closed_issues: closed })
-  const v = buildView([m('v11.2.1', 0, 8), m('v11.3', 3, 0)], [], 1)
+  // Cas Claude-Launcher : v7.1.1 a des issues fermées, v8.0.0 des issues PRET — aucun n'a de due date.
+  const issues = [
+    { number: 1, title: 'a', labels: lab('PRET'), milestone: { title: 'v8.0.0' } },
+    { number: 2, title: 'b', labels: lab('bug'), milestone: { title: 'v7.1.1' } },
+  ]
+  const v = buildView([m('v7.1.1', 9, 3), m('v8.0.0', 11, 0)], issues, 1)
+  expect(v.current).toBe(null)
+  expect(v.isReleasing).toBe(false)
+  expect(v.issues).toEqual([])
+  expect(buildView([m('v11.2.1', 0, 8), m('v11.3', 3, 0)], [], 1).current).toBe(null)
+})
+
+test('milestone daté dont toutes les issues sont fermées mais encore ouvert : en cours (publication)', () => {
+  const m = (title: string, due: string | null, open: number, closed: number) => ({ title, due_on: due, open_issues: open, closed_issues: closed })
+  const v = buildView([m('v11.2.1', '2026-11-01', 0, 8), m('v11.3', null, 3, 0)], [], 1)
   expect(v.current).toBe('v11.2.1')
   expect(v.isReleasing).toBe(true)
-  const w = buildView(
-    [m('v11.2.1', 0, 8), m('v11.3', 3, 0)],
-    [{ number: 1, title: 'a', labels: lab('EN COURS'), milestone: { title: 'v11.3' } }],
-    1,
-  )
-  expect(w.current).toBe('v11.3')
-  expect(w.isReleasing).toBe(false)
-  expect(buildView([m('v11.3', 3, 0), m('v12', 0, 0)], [], 1).current).toBe(null)
 })
 
 test('milestone démarré (due date) dont toutes les issues sont fermées : reste en cours (publication) face au suivant en PLANNING', () => {
