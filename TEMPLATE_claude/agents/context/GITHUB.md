@@ -97,6 +97,22 @@ gh issue create \
 > porter un nom apres " — ", voir section 3.1). Resoudre `<TITLE>` au prealable si on ne
 > dispose que de la version (voir section 3.1 "Milestone correspondant a une version").
 
+### 2.3bis Issue decouverte en cours de travail (rattachement obligatoire)
+
+Tout ce qu'un teammate produit est rattache a une issue du milestone (`context/COMMON.md` « Tout Travail Rattache a
+une Issue »). Constat decouvert en cours de route (`[NOM] ISSUE REQUISE`) — le **teamleader** :
+
+1. **Verifie la realite** du constat (relit `fichier:ligne`, reproduit si besoin) — un constat non confirme est ecarte
+   et le teammate en est informe.
+2. **Cherche les doublons et incoherences** : issues ouvertes et fermees du milestone, plan et lots (GATE 2), decisions
+   deja validees (`MEMORY.md`, historique du milestone). Contradiction avec une decision validee → question utilisateur.
+3. **Decide** : rattacher a l'issue existante (ordre `#N` au teammate, commentaire par `deployer`) ou creer :
+   - **bloquant** → issue dans le **milestone en cours**, lot choisi par le teamleader (`LOT-n.m` si le plan est
+     decoupe), label `PRET` ; le lot concerne reste bloque jusqu'a sa resolution ;
+   - **non bloquant** → milestone recommande selon 2.3 (suivant, en general), label `PLANNING`.
+4. **Ordonne a `deployer`** la creation (`gh issue create --milestone "<TITLE>"`, jamais orpheline, labels de 2.3) puis
+   transmet le numero au teammate. Le nombre d'issues creees ainsi figure au rapport du lot / GATE.
+
 ### 2.4 Modifier une issue
 
 ```bash

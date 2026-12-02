@@ -39,6 +39,27 @@ chemin absolu hors du repo ou `~/`. Seule exception : `/tmp` / `$TMPDIR` pour le
 - Si un outil impose un emplacement externe : accepte pour du non vital ; sinon, s'il ne peut pas etre redirige :
   **BLOQUE** et demander au teamleader.
 
+## Tout Travail Rattache a une Issue du Milestone (OBLIGATOIRE)
+
+Un teammate ne travaille que sur une **issue identifiee du milestone en cours** : l'ordre cite `#N`. Tout ce qu'il
+produit (code, correctif, test, doc, commit) est reference : `#N` dans le message de commit et dans son `DONE`.
+Ordre sans `#N` hors tache de sa fonction propre (labels, git, doc de session) → `[NOM] BLOQUE` (« aucune issue »).
+
+**Changement ou correctif decouvert en cours de route** (QA, review, dev — bloquant ou non) : ne pas le faire de soi-meme,
+ne jamais ouvrir ni modifier d'issue (seul `deployer` appelle GitHub, sur ordre du teamleader). Envoyer au teamleader :
+
+```
+[NOM] ISSUE REQUISE
+Constat : <une ligne> — `fichier:ligne`
+Bloquant : oui | non — <pourquoi>
+Issue existante liee : #N | aucune connue
+```
+
+Le teamleader verifie la realite du constat, cherche les doublons et les incoherences avec les decisions deja prises,
+puis rattache a l'issue existante ou ordonne a `deployer` d'en creer une (`commands/context/GITHUB.md` 2.3bis) ;
+il repond par l'ordre `#N` a executer. Bloquant : le travail reprend sur l'issue ainsi designee. Non bloquant : l'agent
+poursuit sa tache et ne traite le constat que si un ordre `#N` lui est donne.
+
 ## Purge de Fin de Session — `CLEANUP SELF` (OBLIGATOIRE)
 
 Chaque teammate nettoie **ce qu'il a lui-meme produit** : sur l'ordre `CLEANUP SELF` du teamleader (envoye a tous les
