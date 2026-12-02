@@ -196,7 +196,9 @@ interruption ») :
    - `$STATE` : phase, lot courant, SHA enregistrés, chemins de rapports/handoffs ;
    - git (ordre à `deployer`) : branche courante = `branch` de l'état, commits depuis le dernier SHA enregistré,
      `git status --short` (travail non commité des teammates tués) ;
-   - GitHub (ordre à `deployer`) : labels des issues du milestone (`PRET` / `EN COURS` / `DONE`, lot de chaque issue).
+   - GitHub (ordre à `deployer`) : labels des issues du milestone — toute la machine d'états (`context/GITHUB.md` §9) :
+     phase `PLANNING` / `PLAN A VALIDER` / `PRET` / `EN COURS` / `EN REVIEW` / `EN QA` / `LOT A VALIDER` / `VALIDE` /
+     `A PUBLIER` / `DONE`, plus `BLOQUE` et `VALID-HUMAINE` (superposés à la phase), et le lot (`LOT-N`) de chaque issue.
 2. **Travail non commité** (arbre sale) : présenter le diff résumé (fichiers + agent probable), puis
    `AskUserQuestion` : `"Modifications non commitées laissées par l'interruption — que faire ?"` — options :
    **Commiter en WIP** (Recommandé) : commit `wip(<scope>): reprise après interruption` par `deployer` /
@@ -218,13 +220,13 @@ Afficher la ligne de reprise dans la confirmation (étape 6) : `**Reprise** : <t
 
 Executer les deux requetes en parallele :
 
-**Milestone actif :**
+**Milestone en cours** (`open` AVEC `due_on` — un `open` sans `due_on` est « planifié », jamais pris pour l'actif, `context/GITHUB.md` 3.0 ; plusieurs en cours → le plus ancien) :
 ```bash
 gh api repos/{owner}/{repo}/milestones \
-  --jq '[.[] | select(.state=="open")] | (map(select(.due_on != null)) | sort_by(.due_on) | .[0]) // (sort_by(.number) | .[0]) | {title, open_issues, closed_issues, due_on}'
+  --jq '[.[] | select(.state=="open" and .due_on != null)] | sort_by(.due_on) | .[0] | {title, open_issues, closed_issues, due_on}'
 ```
 Calculer : `progress = closed_issues / (open_issues + closed_issues) * 100`
-Si aucun milestone actif → ne pas afficher le bloc milestone.
+Si aucun milestone en cours → ne pas afficher le bloc milestone (les milestones planifiés ne sont pas affichés ici).
 
 **Issues ouvertes :**
 ```bash
@@ -256,8 +258,8 @@ En parallèle de l'étape 5. Afficher dans la confirmation (étape 6) une ligne 
 
 ---
 
-**Milestone actif** : <version>  ████████░░  <X>%  (<closed>/<total> issues)
-**En cours depuis** : <due_on, date de demarrage du dev — ou « planifie, non demarre » si absente>
+**Milestone en cours** : <version>  ████████░░  <X>%  (<closed>/<total> issues)
+**En cours depuis** : <due_on, date de demarrage du dev>
 
 ### Backlog — Issues ouvertes
 

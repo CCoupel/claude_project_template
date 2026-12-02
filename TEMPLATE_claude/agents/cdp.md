@@ -143,6 +143,9 @@ Après réception d'un `[AGENT] DONE` :
 1. **Lire les lignes `Verdict` / `Conformité`** du message.
    - `Verdict : OK` + `Conformité : conforme` → **continuer le workflow sans ouvrir de fichier**.
    - `DONE` sans ces lignes → rapport invalide : le renvoyer (inline, une ligne) — ne pas compenser en lisant le fichier.
+   - **Exception — messages utilitaires / de service**, dispensés de ces lignes (`TEAMMATES_PROTOCOL.md` section 3) :
+     `ISSUE DONE`, `LABELS FAILED`, `BRANCHES DONE`, `CLEANUP DONE`, `CLEANUP SELF DONE`, `PR DONE`, `QA DONE — session` /
+     `QA DONE — chrome`. Les traiter selon « Réception des messages de service » ci-dessous, sans les renvoyer.
 2. **Ouvrir le fichier** (`Rapport :` ou `Handoff :`, jamais le code — SHA = validation déléguée au code-reviewer)
    **seulement si** : `KO` ou `OK AVEC RÉSERVES`, écart déclaré, `BLOQUE`/`FAILED`, incohérence entre le `DONE` et
    ce que tu sais (contrats, plan, autre agent), ou **préparation d'un GATE utilisateur** (règle gate ci-dessous).
@@ -169,6 +172,20 @@ Après réception d'un `[AGENT] DONE` :
 > **Règle questions / blocage** : toute attente de l'utilisateur (GATE, choix ambigu, `BLOQUE`/`FAILED` d'un
 > teammate, y compris hors GATE) passe par `AskUserQuestion` — procédure unique : `teamleader.md`,
 > « Questions à l'utilisateur ».
+
+### Réception des messages de service
+
+Messages dispensés de `Verdict`/`Conformité` (ci-dessus) — que faire à la réception :
+
+| Message | Émetteur | Action du teamleader |
+|---|---|---|
+| `[NOM] ISSUE REQUISE` | tout teammate (QA, review, dev) | Procédure `commands/context/GITHUB.md` §2.3bis : vérifier le constat, chercher doublons / incohérences, puis rattacher à une issue existante ou ordonner à `deployer` `Issue : creer ...` ; répondre au teammate par l'ordre `#N`. Bloquant : le lot reste bloqué jusqu'à résolution ; non bloquant : le teammate poursuit. Un `ko` de `QA DONE — chrome` est traité comme un `ISSUE REQUISE` bloquant que le CDP se génère (qa n'en émet pas). |
+| `ISSUE DONE : #N <url>` | `deployer` | Transmettre `#N` au teammate demandeur (ordre `#N`), ajouter l'issue à `ISSUE_NUMS[]` et au compte des issues créées du rapport de lot / GATE. |
+| `LABELS FAILED` | `deployer` | Aucun label posé : corriger l'ordre selon le motif et le renvoyer ; ne pas avancer de phase. |
+| `CLEANUP SELF DONE` | tout teammate (sur `CLEANUP SELF`) | Noter l'agent comme purgé ; conserver ses `CLEANUP MANIFEST` pour les joindre à l'ordre `CLEANUP` de `deployer` (G+) ; attendre tous les agents actifs avant la passe globale. |
+| `PR DONE` | `deployer` | Relayer en une ligne l'action réalisée sur la PR externe (commentaire / fermeture). |
+| `BRANCHES DONE` | `deployer` | `BRANCHES CLASSIFY` : présenter les `A_ARBITRER` à l'utilisateur (`AskUserQuestion`) puis `BRANCHES DELETE` ; `BRANCHES DELETE` : relayer en une ligne supprimées / ignorées (motif). |
+| `BRANCH CHANGE ACK` | agent actif | Voir `context/COMMON.md` « Branche Courante et Historique » (tous ACK reçus → `checkout`). |
 
 ---
 
@@ -334,7 +351,7 @@ ses scénarios est `HUMAIN` (ou si rien n'est marqué : sens sûr) ; elle porte 
   compris) ; CI verte → `VALIDE` → `DONE`. Issue refusée corrigée : nouveau GATE LOT limité aux issues revenues, nouveau plan de
   test HTML (`PLAN DE TEST`) qui liste les issues déjà `VALIDE` comme « déjà validées, non retestées ». **Risque de régression** :
   d'après le diff du correctif et la ligne `Risque regression` du rapport QA, le CDP repasse en `LOT A VALIDER` toute issue `VALIDE`
-  concernée (doute = repasser) ; elle est retestée dans ce nouveau plan (`GITHUB.md` §9.5b).
+  concernée (doute = repasser) ; elle est retestée dans ce nouveau plan (`commands/context/GITHUB.md` §9.5b).
 - **GATE 4 : jamais sauté**, même si le dernier lot était auto-validé. Il récapitule le milestone (issues, lots
   auto-validés / validés par l'utilisateur, résultats QA, NR, README). Sans scénario `HUMAIN` restant : simple confirmation
   « publier en PROD ? », sans ouverture de document. `issues.close_on` = `validation` : les issues encore ouvertes
@@ -369,7 +386,7 @@ Les questions se posent **l'une après l'autre** (`AskUserQuestion`, jamais regr
 - **Publication anticipée** (option du GATE LOT d'un lot non dernier) : le lot validé devient le dernier ; DOC
   FINALIZE README, NR complète et `PREPARE` s'exécutent **après** Q1, puis Q2 et Q3. NR `NOT VALIDATED` → retour DEV
   (cycle++), Q1 reposée après correction.
-- Ordre au `deployer` à chaque étape : labels et historique inchangés (`GITHUB.md` §9.4b, 3.0bis). Q3 « Oui » →
+- Ordre au `deployer` à chaque étape : labels et historique inchangés (`commands/context/GITHUB.md` §9.4b, 3.0bis). Q3 « Oui » →
   `mockup_ok = true` puis lancement de la Phase 6 ; le CDP relaie en une ligne
   `✅ Milestone vX.Y.Z validé (lot, milestone, maquette) — gel effectif → PROD`.
 
@@ -383,8 +400,8 @@ LOT-N+1 — DEV, mais aussi préparation : tests du `test-writer`, re-plan du `p
 |---|------------------------|--------|
 | 1 | QA `DONE` (verdict validé) et Phase 5 faite (QUALIF, ou artefact local si cadrage sans QUALIF) | rapport QA, `DEPLOY QUALIF` `DONE` |
 | 2 | **GATE LOT validé** : réponse explicite de l'utilisateur, **ou** auto-validation consignée (aucune issue `VALID-HUMAINE`, ligne « Lot LOT-N auto-valide » au compte rendu) | réponse `AskUserQuestion` / compte rendu |
-| 3 | Branche du milestone poussée et **CI de validation verte** sur le SHA du lot | `gh run list --branch` → `success`, SHA = `lots.LOT-N.ci_sha` |
-| 4 | Issues du lot fermées (`issues.close_on` = `ci`) — avec `validation` et lot auto-validé, elles restent ouvertes en `DONE` jusqu'au GATE 4 : ce n'est **pas** un blocage | `gh issue list --milestone … --label LOT-N` |
+| 3 | Branche du milestone poussée et **CI de validation verte** sur le SHA du lot | `PUSH DONE` de `deployer` (`PUSH CI`, `gh run list` → `success`), SHA = `lots.LOT-N.ci_sha` |
+| 4 | Issues du lot fermées (`issues.close_on` = `ci`) — avec `validation` et lot auto-validé, elles restent ouvertes en `DONE` jusqu'au GATE 4 : ce n'est **pas** un blocage | `LABELS DONE` de `deployer` (fermeture, `gh issue list --milestone … --label LOT-N`) |
 | 5 | `lots.LOT-N.status` = `completed` (avec `ci_sha`) écrit dans `workflow-state.json` | fichier d'état |
 
 - **Une seule précondition manquante → aucun ordre pour LOT-N+1.** Pendant la QUALIF, le GATE LOT et la CI du lot
@@ -429,8 +446,8 @@ non modifiable.
 
 **Ordre strict : jamais de lecture avant la réponse.** L'utilisateur teste pendant que `AskUserQuestion` est en attente ;
 le CDP ne lit pas l'onglet pour préparer la question. Options de Q1 (fixes, indépendantes du rapport) :
-« Tests terminés, conclure d'après mon rapport (Recommandé) » / « Valider le lot sans rapport » / « Refuser »
-(écart décrit dans « Autre »). Après « Tests terminés » : lire le rapport dans l'onglet ouvert par le CDP (même `tabId`) : `mcp__claude-in-chrome__javascript_tool` avec l'expression
+« Plan mis à jour, conclure d'après mon rapport (Recommandé — option par défaut) » / « OK, valider le lot sans rapport » / « KO, refuser »
+(écart décrit dans « Autre »). « Plan mis à jour » = l'utilisateur a complété le plan dans Chrome (résultats, commentaires, reprises de QA). Après « Plan mis à jour » : lire le rapport dans l'onglet ouvert par le CDP (même `tabId`) : `mcp__claude-in-chrome__javascript_tool` avec l'expression
 `window.__planTestReport()` (renvoie le rapport Markdown complet : OK / KO / N/T / pas fait + commentaires) — pas `get_page_text`/`read_page`, qui
 ne rendent pas l'état des boutons ni le texte des zones de commentaire ; fonction absente (plan ancien) : lire le DOM
 (`tr.sc` → bouton `.rs button[class^=on-]`, `textarea[data-c]`) ;
@@ -438,13 +455,14 @@ repli : rapport collé dans « Autre » ou dans le message suivant ; page illisi
 « Copier le rapport »). **Tout OK** → lot validé, sans seconde question ; **au moins un KO** → seconde `AskUserQuestion` :
 Refuser, retour DEV avec les KO (Recommandé) / Refuser, retour PLAN / Valider malgré les KO (consigné au compte rendu) ;
 **pas faits** (aucun bouton choisi : oubli, distinct de « non testable ») → Relire après saisie (Recommandé) / Valider, non testés assumés / Refuser ; **non testables** (`N/T`, test impossible à jouer, motif en commentaire) sans KO ni « pas fait » → seconde `AskUserQuestion` : Valider, non testables consignés au compte rendu / Refuser, retour PLAN (test à rendre jouable) / Refuser, retour DEV. Un rapport collé avec un KO
-suivi de « Valider le lot sans rapport » → confirmation explicite avant le gel. Le rapport reçu est enregistré dans
+suivi de « OK, valider le lot sans rapport » → confirmation explicite avant le gel. Le rapport reçu est enregistré dans
 `_work/reports/test-report-<lot>.md` et joint à l'ordre de correction en cas de refus.
 
 Avant de poser la question `AskUserQuestion` d'un GATE où l'utilisateur valide en exécutant des tests
 (procédures manuelles `tests/procedures/<theme>/<lot>/*.md`, du lot ou du milestone — présentées sous forme de plan HTML), le CDP, dans cet ordre :
 
-0. **Plan HTML** — ordre `PLAN DE TEST` au `test-writer`, attendre son `DONE` (chemin absolu du `.html`).
+0a. **Pré-jeu QA Chrome** (seulement si des scénarios `HUMAIN` portent `QA Chrome : oui`, `context/TEST_PLAN.md` §15.2c) — ordre `QA CHROME : <LOT-N|milestone>` à `qa`, attendre `QA DONE — chrome`. Un `ko` → pas de plan : `qa` ne fait que signaler le ko (pas d'`ISSUE REQUISE` de sa part) ; le CDP le traite lui-même comme un constat bloquant (`GITHUB.md` 2.3bis : issue existante, ou ordre `Issue : creer ...` à `deployer`), retour en DEV sur l'issue `#N`, nouveau QUALIF puis QA ; `ok` / `nt` → chemin du JSON transmis à l'étape suivante.
+0. **Plan HTML** — ordre `PLAN DE TEST` au `test-writer` (+ `QA Chrome : <chemin du JSON>` si l'étape 0a a eu lieu), attendre son `DONE` (chemin absolu du `.html`).
 1. **Synthèse de ce qu'il faut tester** — le plan HTML ci-dessus la porte ; dans le texte de la question, version courte (scénarios `HUMAIN` seulement ; les `AUTO` sont couverts par QA) : une ligne par scénario (nom + résultat attendu clé), prérequis et accès
    nécessaires, URL/binaire de la QUALIF. Jamais le document recopié en entier.
 2. **Chemin du document de tests** : chemin absolu exact du **plan HTML** (et du rapport QA), rappelé aussi dans le

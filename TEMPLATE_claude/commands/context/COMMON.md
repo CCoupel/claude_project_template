@@ -56,9 +56,8 @@ Branches:
 
 ### 2.2 Validation du Build
 
-```bash
-{BUILD_VALIDATE_CMD}
-```
+Lancer la commande de validation du build de la section « Commandes » du `CLAUDE.md` du projet (cle `commands.*` de
+`.claude/project-config.json`) ; a defaut, rejouer le build complet (2.1) et verifier son code de sortie.
 
 ---
 
@@ -68,21 +67,16 @@ Branches:
 
 > **REGLE** : Toujours utiliser la methode d'arret prevue, jamais de kill force.
 
-```bash
-{SERVER_STOP_CMD}
-```
+Utiliser la commande d'arret du serveur documentee dans le `CLAUDE.md` du projet (section « Commandes » / `project-config.json`).
 
 ### 3.2 Sequence Redemarrage Complete
 
-```bash
-{SERVER_RESTART_CMD}
-```
+Utiliser la sequence de redemarrage documentee dans le `CLAUDE.md` du projet (arret gracieux 3.1, puis demarrage,
+puis verification 3.3).
 
 ### 3.3 Verification Post-Demarrage
 
-```bash
-{SERVER_VERIFY_CMD}
-```
+Utiliser la commande de verification documentee dans le `CLAUDE.md` du projet (section « Commandes » / `project-config.json`).
 
 ---
 
@@ -149,7 +143,7 @@ perf:     Amelioration de performance
 > (voir `agents/pr-reviewer.md` Phase D). Pour le cas normal (cycle milestone) — voir
 > `agents/deploy.md` Tache PUBLISH PROD étape 2 pour la commande exacte (PR + merge commit par defaut, `release.merge_mode` ; `git merge --no-ff` en mode `direct` —
 > dans les deux cas un merge commit, qui préserve l'historique detaillé de la branche milestone, condition necessaire au
-> nettoyage des branches sans perte de `agents/deploy.md` Tache DEPLOY PROD Étape 6). Ne pas
+> nettoyage des branches sans perte de `agents/context/DEPLOY_RELEASE.md` Étape 6). Ne pas
 > dupliquer cette commande ici — la source unique de vérité est `agents/deploy.md`, pour
 > éviter toute nouvelle dérive entre les deux fichiers.
 
@@ -174,6 +168,9 @@ perf:     Amelioration de performance
       le premier push des commits dev vers origin est fait par le CDP quand les issues passent `DONE`
       (QA valide, Phase 4) : il declenche la CI de validation ; CI verte → issues fermees (milestone avec lots : push apres la validation QUALIF du lot, GATE LOT)
       (voir `commands/context/GITHUB.md` section 8.2). Jamais avant
+- **Exception unique** : `/end-session` etape 4ter — si des commits locaux ne sont pas pousses, `deployer` pousse la
+  branche **uniquement** apres accord explicite de l'utilisateur (`AskUserQuestion`), pour que `/cleanup` puisse traiter
+  les fichiers suivis (filet de securite git, `cleanup.md`). Jamais d'autre push de fin de session, jamais sans accord
 ```
 
 ### 7.2 Checklist Pre-QUALIF
@@ -203,7 +200,7 @@ perf:     Amelioration de performance
 - [ ] Tag Git cree et pushe
 - [ ] Release creee avec artefacts
 - [ ] Branches residuelles (milestone + PR `MERGED`) : supprimees en local ET en remote une fois le succes
-      confirme (le tag est l'ancrage de rollback, pas la branche — voir `agents/deploy.md` Etape 6)
+      confirme (le tag est l'ancrage de rollback, pas la branche — voir `agents/context/DEPLOY_RELEASE.md` Etape 6)
 ```
 
 ---
@@ -213,7 +210,7 @@ perf:     Amelioration de performance
 ### 8.0 Confinement dans le projet (OBLIGATOIRE)
 
 Jamais de worktree, dossier ou fichier de travail hors du dossier du projet (`../`, `~/`, chemin absolu hors du repo).
-Worktree git → `.claude/worktrees/<nom>` ; temporaire utile au projet → `_work/tmp/` (gitignore) ; temporaire **non
+Worktree git → `.claude/worktrees/<nom>` ; temporaire utile au projet → `_work/tmp/<agent>-*` (gitignore ; prefixe `<agent>-` obligatoire dans le nommage, seul ce qui porte le prefixe est purge par `CLEANUP SELF`) ; temporaire **non
 vital** (jetable, lu par personne d'autre, sans contenu prive) → `/tmp` autorise (`mktemp -d /tmp/<projet>-<agent>-XXXX`).
 Les supprimer en fin de tache. Regle complete : `agents/context/COMMON.md` « Confinement des Fichiers de Travail ».
 Element prive durable (jamais commite, hors `.env`/`<env>.env`) → `PRIVATE/GLOBAL/` ou `PRIVATE/<ENV>/`

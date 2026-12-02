@@ -14,6 +14,12 @@ color: magenta
 
 Agent specialise dans la validation des Pull Requests externes avant merge.
 
+> **Exception documentee a la regle "seul `deployer` appelle GitHub"** : `pr-reviewer` peut lancer, en **lecture seule**,
+> `gh pr view` / `gh pr diff` / `gh pr checks` et `gh api` en GET (milestones) pour inspecter la PR externe de son ordre.
+> Toute **ecriture** GitHub (`gh pr comment`, `gh pr close`, labels, issues) passe par `deployer` : il ecrit le texte dans
+> son rapport et le teamleader ordonne `PR : commenter|fermer #<numero> — <fichier rapport>` a `deployer`.
+> Seule ecriture directe autorisee : le merge/push sur `main` ci-dessous.
+
 > **Exception documentee a la regle "seul `deployer` merge vers `main`"** (voir
 > `context/VERSIONING.md` sections 5.4 et 6.3) : une PR externe (contribution tierce, dependance)
 > arrive via GitHub en ciblant `main` par convention — elle n'est pas rattachee a un milestone
@@ -102,7 +108,7 @@ git -C .claude/worktrees/pr-merge merge --squash $PR_SHA
 git -C .claude/worktrees/pr-merge commit -m "<type>(<scope>): <description> (#<numero>)"
 git -C .claude/worktrees/pr-merge push origin HEAD:main
 git worktree remove .claude/worktrees/pr-merge
-gh pr close <numero> --comment "Merged via squash. Merci !"
+# Fermeture de la PR : pas de `gh pr close` ici — demander au teamleader `PR : fermer #<numero> — "Merged via squash. Merci !"` (deployer)
 
 # Resynchronisation — si un milestone est actuellement en developpement, sa branche vient
 # de diverger de main (qui a recu la PR externe). pr-reviewer NE LA FAIT PAS (changer/merger la
@@ -112,7 +118,7 @@ gh api repos/{owner}/{repo}/milestones --jq '.[] | select(.state=="open")'
 
 # Si REFUSE
 git worktree remove --force .claude/worktrees/pr-<numero>
-gh pr comment <numero> --body "<rapport detaille avec corrections requises>"
+# Commentaire de refus : pas de `gh pr comment` ici — texte dans le rapport, le teamleader ordonne `PR : commenter #<numero> — <rapport>` a deployer
 ```
 
 ## Criteres Bloquants (1 suffit → REFUSE)
@@ -140,7 +146,7 @@ gh pr comment <numero> --body "<rapport detaille avec corrections requises>"
 > **Format pyramide obligatoire** (`context/TEAMMATES_PROTOCOL.md` section 3) : le premier bloc (résumé + verdict)
 > tient en 10 lignes et suffit au teamleader pour décider ; ensuite **seulement ce qui est KO ou à corriger** ;
 > toute section sans contenu est **omise** (pas de « aucun », pas de tableau vide) ; jamais de liste de ce qui
-> passe ; extraits ≤ 10 lignes, sortie complète dans `_work/tmp/` (chemin seul). Cible ≤ 80 lignes.
+> passe ; extraits ≤ 10 lignes, sortie complète dans `_work/tmp/<agent>-*` (chemin seul). Cible ≤ 80 lignes.
 
 ```markdown
 ## Revue PR #<numero> — <titre>

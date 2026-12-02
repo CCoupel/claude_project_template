@@ -167,7 +167,7 @@ Analyser le code implemente pour detecter les problemes de qualite, securite, pe
 > **Format pyramide obligatoire** (`context/TEAMMATES_PROTOCOL.md` section 3) : le premier bloc (résumé + verdict)
 > tient en 10 lignes et suffit au teamleader pour décider ; ensuite **seulement ce qui est KO ou à corriger** ;
 > toute section sans contenu est **omise** (pas de « aucun », pas de tableau vide) ; jamais de liste de ce qui
-> passe ; extraits ≤ 10 lignes, sortie complète dans `_work/tmp/` (chemin seul). Cible ≤ 80 lignes.
+> passe ; extraits ≤ 10 lignes, sortie complète dans `_work/tmp/<agent>-*` (chemin seul). Cible ≤ 80 lignes.
 
 ```markdown
 # Revue de Code

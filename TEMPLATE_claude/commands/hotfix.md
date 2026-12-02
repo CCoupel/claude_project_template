@@ -79,13 +79,19 @@ milestone est en developpement a la fois (regle d'or) — le hotfix ne cree jama
 parallele a un cycle deja en cours.
 
 ```bash
-gh api repos/{owner}/{repo}/milestones --jq '.[] | select(.state=="open")'
+gh api repos/{owner}/{repo}/milestones \
+  --jq '[.[] | select(.state=="open" and .due_on != null)] | sort_by(.due_on)'
 ```
 
-- **Un milestone actif existe** -> le hotfix s'y integre directement (aucune creation). Le fix
+Seul un milestone `open` AVEC `due_on` est « en cours » (`context/GITHUB.md` section 3.0) ; un milestone
+`open` sans `due_on` est « planifie ». Plusieurs en cours : le plus ancien (`due_on` la plus proche).
+
+- **Un milestone en cours existe** -> le hotfix s'y integre directement (aucune creation). Le fix
   sera commite sur sa branche `milestone/vX.Y.Z`, au meme titre qu'un bugfix — voir
   `context/CDP_WORKFLOWS.md` Phase Init (Git).
-- **Aucun milestone actif** -> creer automatiquement le milestone dedie `X.Y.Z+1` (Z+1 sur la
+- **Seulement des milestones planifies** (`open` sans `due_on`) -> proposer via `AskUserQuestion` d'en dater un
+  ou d'en creer un nouveau, sans en choisir un silencieusement.
+- **Aucun milestone `open`** -> creer automatiquement le milestone dedie `X.Y.Z+1` (Z+1 sur la
   derniere version prod livree), sans validation utilisateur prealable (urgence prod) — logique
   de `/milestone new` (`commands/milestone.md` Mode NEW, `context/VERSIONING.md` section 5.7).
   `{VERSION_FILE}` est positionne sur `X.Y.Z+1.0`.
@@ -94,6 +100,8 @@ gh api repos/{owner}/{repo}/milestones --jq '.[] | select(.state=="open")'
 ni de GATE 2 ; PROD directe sans QUALIF, reproduction par `test-writer`). Agents necessaires (agent DEV concerne +
 `test-writer` + `code-reviewer` + `qa` + `doc-updater`) spawnes des le routage s'ils sont absents. Milestone dedie →
 ordre `MILESTONE CADRAGE` au `deployer` ; milestone actif → son cadrage n'est pas modifie.
+
+**Issue** : si aucune issue n'est citee (`ISSUE_NUMS[]` vide), ordre a `deployer` de creer l'issue (`gh issue create --milestone`, `context/GITHUB.md` 2.3) dans le milestone resolu ci-dessus (pas de question : le milestone est deja determine) ; jamais d'issue orpheline, jamais de fix sans issue.
 
 ### 2. FIX
 
@@ -131,7 +139,7 @@ avant de deployer — jamais de contournement.
 
 Deploiement, mecanique identique a `agents/deploy.md` Taches PUBLISH PROD / DEPLOY PROD (build
 candidat, push de la branche milestone, fusion vers `main` selon `release.merge_mode` (PR par defaut, `publish-rebuild-ci.md`), tag `vX.Y.Z`, suivi CI,
-nettoyage des branches local + remote a l'Etape 6 en cas de succes) — dispatcher `deployer` avec
+nettoyage des branches local + remote a l'Etape 6 de `agents/context/DEPLOY_RELEASE.md` en cas de succes) — dispatcher `deployer` avec
 l'ordre chaine BUILD puis PUBLISH PROD puis DEPLOY PROD, **sans passer par QUALIF** — seule
 exception ou PUBLISH PROD part directement d'un BUILD frais plutot que d'un artefact deja
 valide en QUALIF (voir `agents/deploy.md` Mode Teammates).

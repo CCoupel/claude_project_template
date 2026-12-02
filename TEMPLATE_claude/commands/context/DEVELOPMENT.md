@@ -63,8 +63,7 @@ Lancer dev-backend ET dev-frontend en parallele (2 Task tools)
 ### Etape 1 : Collecte Contexte
 
 ```bash
-# Version actuelle
-{VERSION_READ_CMD}
+# Version actuelle : lire {VERSION_FILE} (commande de lecture documentee dans le CLAUDE.md du projet / project-config.json)
 
 # Branche courante
 git branch --show-current

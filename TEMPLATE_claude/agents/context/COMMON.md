@@ -31,7 +31,8 @@ chemin absolu hors du repo ou `~/`. Seule exception : `/tmp` / `$TMPDIR` pour le
 - **Worktree git** : `.claude/worktrees/<nom>` uniquement (jamais `../<repo>-<nom>`, jamais `/tmp/...`) ; `MARKETING/` pour le site.
 - **Fichier / dossier temporaire utile au projet** (lu par un autre agent ou une etape suivante, backup avant
   ecrasement, fichier d'une procedure du template, contenu prive) : `_work/tmp/` (`mkdir -p _work/tmp`,
-  `mktemp -p _work/tmp`, ou `TMPDIR="$PWD/_work/tmp"`) ; supprimer en fin de tache.
+  `mktemp -p _work/tmp <agent>-XXXX`, ou `TMPDIR="$PWD/_work/tmp"`) — **toujours prefixe `<agent>-`** (`_work/tmp/<agent>-*` :
+  seul motif que la purge `CLEANUP SELF` supprime) ; supprimer en fin de tache.
 - **Temporaire non vital** (jetable, perdu sans consequence, lu par personne d'autre : scratch d'une commande, sortie
   brute filtree sur place, telechargement d'outil, cache de build/test) : `/tmp` autorise, dans un dossier unique
   `mktemp -d /tmp/<projet>-<agent>-XXXX`, supprime en fin de tache. Doute → `_work/tmp/`. Jamais de worktree,
@@ -44,6 +45,10 @@ chemin absolu hors du repo ou `~/`. Seule exception : `/tmp` / `$TMPDIR` pour le
 Un teammate ne travaille que sur une **issue identifiee du milestone en cours** : l'ordre cite `#N`. Tout ce qu'il
 produit (code, correctif, test, doc, commit) est reference : `#N` dans le message de commit et dans son `DONE`.
 Ordre sans `#N` hors tache de sa fonction propre (labels, git, doc de session) → `[NOM] BLOQUE` (« aucune issue »).
+**Exception — ordres par lot / audit**, qui portent sur un perimetre et non sur une issue : `QA CHROME`, `PLAN DE TEST`,
+scopes `qa` (`session`, `chrome`, `perf`, `security`, regression), audits `security` / `infra`, `pr-reviewer` sur PR
+externe, `CLEANUP SELF`. Pas de `#N` exige : le perimetre de l'ordre (lot, milestone, PR) tient lieu de rattachement ; un
+constat qui en sort passe par `ISSUE REQUISE` comme ci-dessous.
 
 **Changement ou correctif decouvert en cours de route** (QA, review, dev — bloquant ou non) : ne pas le faire de soi-meme,
 ne jamais ouvrir ni modifier d'issue (seul `deployer` appelle GitHub, sur ordre du teamleader). Envoyer au teamleader :
@@ -63,7 +68,7 @@ poursuit sa tache et ne traite le constat que si un ordre `#N` lui est donne.
 ## Purge de Fin de Session — `CLEANUP SELF` (OBLIGATOIRE)
 
 Chaque teammate nettoie **ce qu'il a lui-meme produit** : sur l'ordre `CLEANUP SELF` du teamleader (envoye a tous les
-teammates actifs par `/end-session`, avant la passe globale de `deployer`) — et, de lui-meme, en fin de tache pour le
+teammates actifs par `/end-session` (seul émetteur ; `/cleanup` ne le renvoie pas s'il a déjà été envoyé), avant la passe globale de `deployer`) — et, de lui-meme, en fin de tache pour le
 non vital (Confinement ci-dessus). Perimetre strict : le sien, jamais ce qui appartient a un autre agent.
 
 1. **Temporaires** : tout `/tmp/<projet>-<agent>-*` et `_work/tmp/<agent>-*` qu'il a crees, plus les residus d'outils
@@ -121,7 +126,7 @@ un commit precedent. Les autres agents sont **consommateurs** de la branche.
 `git branch -D`/`-m`, ou tout retour a un commit precedent. Commits (`git add`/`commit`) et `push` de la
 branche courante : autorises.
 **Exception nettoyage (`deployer` seul)** : `git branch -D` et `git push origin --delete` d'une branche **non
-courante**, hors worktree actif, pour le nettoyage des branches residuelles (`agents/deploy.md` Etape 6, ordre
+courante**, hors worktree actif, pour le nettoyage des branches residuelles (`agents/context/DEPLOY_RELEASE.md` Etape 6, ordre
 `BRANCHES DELETE` de `commands/end-session.md` etape 4bis) — le HEAD n'est pas touche.
 
 - **Au demarrage de chaque tache** : verifier `git branch --show-current` contre la branche annoncee
@@ -138,8 +143,11 @@ courante**, hors worktree actif, pour le nettoyage des branches residuelles (`ag
 
 **Cote teamleader** — changement de branche (nouveau milestone, retour a un commit) :
 1. Tree propre exigé (jamais de `stash`/`reset` a la place d'un agent) ; sinon demander aux agents de commiter.
-2. `BRANCH CHANGE PENDING : <ancienne> → <nouvelle>` a tous les agents actifs ; attendre qu'ils aient
-   commite et soient inactifs (`DONE`/`IDLE`).
+2. `BRANCH CHANGE PENDING : <ancienne> → <nouvelle>` a tous les agents actifs (ayant une tache en cours) ; attendre
+   l'**ACK** de chacun : `[NOM] BRANCH CHANGE ACK : <SHA du dernier commit | rien a commiter>`, envoye au teamleader
+   une fois son travail commite et arrete (un agent qui termine son `DONE` avant vaut ACK ; un agent IDLE n'en envoie
+   pas). Sans ACK apres 3 min : une relance `BRANCH CHANGE PENDING` ; toujours rien → `AskUserQuestion` (attendre /
+   ignorer l'agent / abandonner le changement) — jamais de `checkout` avec un agent non acquitte.
 3. Executer le `checkout`/`reset`, puis `BRANCH CHANGE DONE : <nouvelle>` a tous les agents actifs.
 4. Retour a un commit precedent ou `reset --hard` : confirmation utilisateur (`AskUserQuestion`) avant.
 

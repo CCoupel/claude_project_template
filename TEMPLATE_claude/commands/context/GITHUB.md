@@ -99,8 +99,10 @@ gh issue create \
 
 ### 2.3bis Issue decouverte en cours de travail (rattachement obligatoire)
 
-Tout ce qu'un teammate produit est rattache a une issue du milestone (`context/COMMON.md` « Tout Travail Rattache a
-une Issue »). Constat decouvert en cours de route (`[NOM] ISSUE REQUISE`) — le **teamleader** :
+Tout ce qu'un teammate produit est rattache a une issue du milestone (`agents/context/COMMON.md` « Tout Travail Rattache a
+une Issue du Milestone »). **Exception** : les ordres **par lot ou par audit** — `QA CHROME`, `PLAN DE TEST`, audits `security` / `infra`,
+scopes `qa`, revue de PR externes — portent une liste d'issues ou un perimetre au lieu d'un `#N` unique ; ils ne sont pas
+refuses `BLOQUE` (« aucune issue »), chaque resultat reste rapporte a l'issue ou au lot concerne. Constat decouvert en cours de route (`[NOM] ISSUE REQUISE`) — le **teamleader** :
 
 1. **Verifie la realite** du constat (relit `fichier:ligne`, reproduit si besoin) — un constat non confirme est ecarte
    et le teammate en est informe.
@@ -236,9 +238,10 @@ La description n'est jamais reecrite en entier : seul le bloc entre marqueurs es
 gh api repos/{owner}/{repo}/milestones \
   --jq '.[] | select(.state=="open") | {number, title, open_issues, closed_issues, due_on}'
 
-# Milestone actif : celui en cours (due date posee, voir 3.0), sinon le plus ancien planifie
+# Milestone en cours : open AVEC due date (voir 3.0) ; plusieurs -> le plus ancien ; aucun -> aucun milestone en cours
+# (un open sans due date est « planifie », jamais pris pour l'actif)
 gh api repos/{owner}/{repo}/milestones \
-  --jq '[.[] | select(.state=="open")] | (map(select(.due_on != null)) | sort_by(.due_on) | .[0]) // (sort_by(.number) | .[0])'
+  --jq '[.[] | select(.state=="open" and .due_on != null)] | sort_by(.due_on) | .[0]'
 
 # Milestone correspondant a une version — matching par PREFIXE, jamais par titre exact ni sur
 # un separateur precis (le titre reel peut porter un nom descriptif apres le prefixe, avec un
@@ -366,8 +369,19 @@ gh release list --json tagName,name,publishedAt,isPrerelease
 
 ### 5.2 Creer une release
 
+> Garde obligatoire : la CI de release cree deja la GitHub Release du tag (`agents/infra.md` §3bis C5) — ne pas la
+> recreer, seulement y poser les notes (`gh release edit`). `gh release create` ne sert qu'en repli, quand
+> `gh release view` echoue (voir `agents/context/DEPLOY_RELEASE.md` Etape 4bis).
+
 ```bash
-# Depuis un tag existant
+# Garde : release deja creee par la CI -> notes seules ; sinon creation (repli)
+if gh release view <tag> >/dev/null 2>&1; then
+  gh release edit <tag> --notes-file RELEASE_NOTES.md
+else
+  gh release create <tag> --verify-tag --title "<titre>" --notes-file RELEASE_NOTES.md
+fi
+
+# Depuis un tag existant (repli, release absente)
 gh release create <tag> \
   --title "<titre>" \
   --notes-file RELEASE_NOTES.md
@@ -819,7 +833,7 @@ gh issue edit <numero> --add-label "PLANNING" --remove-label "PRET,DONE,PLAN A V
 
 Aucun changement sur les issues (déjà fermées en `DONE`) — sauf `issues.close_on` = `validation` : les issues encore
 ouvertes du milestone (`A PUBLIER` depuis la question, §9.4b) repassent à `DONE` puis sont fermées (§9.5), avant la Phase 6. La validation autorise la clôture du milestone et le
-déploiement PROD ; à l'issue du déploiement, les branches résiduelles (milestone, PR mergées) sont supprimées en local et en remote (`deploy.md`, Étape 6).
+déploiement PROD ; à l'issue du déploiement, les branches résiduelles (milestone, PR mergées) sont supprimées en local et en remote (`agents/context/DEPLOY_RELEASE.md`, Étape 6).
 
 ### 9.8 Blocage et déblocage (`BLOQUE`)
 
@@ -850,7 +864,7 @@ Réouverture : retirer `ABANDONNE`, rouvrir l'issue (`gh issue reopen <numero>`)
 ### 9.10 Création des labels (si absents du repo)
 
 ```bash
-gh label create "PLANNING"  --color "c5def5" --description "Plan a elaborer ou a valider"
+gh label create "PLANNING"  --color "c5def5" --description "Plan a elaborer ou a revoir"
 gh label create "PRET"      --color "bfdadc" --description "Plan valide, developpement pas encore lance"
 gh label create "EN COURS"  --color "0075ca" --description "En cours de developpement"
 gh label create "EN REVIEW" --color "e4e669" --description "En cours de revue"
@@ -896,37 +910,6 @@ gh issue edit <numero> --add-label "LOT-3"                                      
 gh issue edit <numero> --add-label "LOT-2.2" --remove-label "LOT-2.1"               # changement de lot
 ```
 
-### 9.13 Label `VALID-HUMAINE` (validation humaine requise)
-
-Source : ligne `Validation humaine` du `TEST-WRITER DONE` (`agents/test-writer.md`). Au retour du test-writer, le CDP
-envoie a `deployer` un ordre unique (`Labels validation humaine (GITHUB.md §9.13) : +VALID-HUMAINE #12 ; -VALID-HUMAINE #15`) ;
-`deployer` execute et rapporte `LABELS DONE`. Il recalcule a chaque nouveau `TEST-WRITER DONE` (correctif, re-decoupage §9.11) :
-ajout **et** retrait, pour que le label reflete toujours les procedures a jour.
-
-```bash
-gh label create "VALID-HUMAINE" --color "fbca04" --description "Validation humaine requise (scenario de test HUMAIN)"   # si absent
-gh issue edit <numero> --add-label "VALID-HUMAINE"
-gh issue edit <numero> --remove-label "VALID-HUMAINE"
-```
-
-Le label est pose avant l'ordre DEV du lot concerne au plus tard (le test-writer est toujours dispatche en Batch 1) ;
-sans label au GATE LOT, le lot est auto-valide.
-
-**Controle avant tout GATE LOT (BLOQUANT, auto-validation comprise)** — le CDP confronte les procedures aux labels,
-sur toutes les issues du lot (sous-lots compris) :
-
-```bash
-# Issues citees par un scenario HUMAIN (colonne « Issues » des procedures)
-grep -rh '^\*\*Validation\*\* : HUMAIN' tests/procedures/ | grep -o '#[0-9]\+' | sort -u
-# Issues du lot portant le label (lot decoupe : une commande par sous-lot LOT-N.M)
-gh issue list --milestone "<milestone>" --label "LOT-N" --label "VALID-HUMAINE" --state all --json number --jq '.[].number'
-```
-
-Une issue du lot citee par un scenario `HUMAIN` sans le label (ou l'inverse) → **GATE LOT bloque** : pas
-d'auto-validation ni de question ; ordre correctif a `deployer` (§9.13, `+`/`-`), `LABELS DONE`, puis seulement
-le GATE LOT. Un `TEST-WRITER DONE` du lot sans ligne `Validation humaine` bloque de meme (DONE renvoye au test-writer).
-Le CDP consigne le controle au compte rendu : `Controle VALID-HUMAINE LOT-N : conforme (#217 #219 | aucune)`.
-
 ### 9.12 Moment des transitions : au retour du teammate ou a la validation
 
 L'etat dit ou en est l'issue (ce qui reste a faire). Il change donc **des que l'evenement se produit**, avant de
@@ -961,3 +944,34 @@ l'etat reel meme quand le teamleader attend (GATE, teammate parallele, lot en fi
 
 Un retour qui ne change aucun label (ex. test-writer `DONE` en mode sequentiel) n'appelle aucun ordre a `deployer`.
 L'ordre a `deployer` reste le meme (`SendMessage`, une ligne) et son `DONE` est attendu avant de poursuivre.
+
+### 9.13 Label `VALID-HUMAINE` (validation humaine requise)
+
+Source : ligne `Validation humaine` du `TEST-WRITER DONE` (`agents/test-writer.md`). Au retour du test-writer, le CDP
+envoie a `deployer` un ordre unique (`Labels validation humaine (GITHUB.md §9.13) : +VALID-HUMAINE #12 ; -VALID-HUMAINE #15`) ;
+`deployer` execute et rapporte `LABELS DONE`. Il recalcule a chaque nouveau `TEST-WRITER DONE` (correctif, re-decoupage §9.11) :
+ajout **et** retrait, pour que le label reflete toujours les procedures a jour.
+
+```bash
+gh label create "VALID-HUMAINE" --color "fbca04" --description "Validation humaine requise (scenario de test HUMAIN)"   # si absent
+gh issue edit <numero> --add-label "VALID-HUMAINE"
+gh issue edit <numero> --remove-label "VALID-HUMAINE"
+```
+
+Le label est pose avant l'ordre DEV du lot concerne au plus tard (le test-writer est toujours dispatche en Batch 1) ;
+sans label au GATE LOT, le lot est auto-valide.
+
+**Controle avant tout GATE LOT (BLOQUANT, auto-validation comprise)** — le CDP confronte les procedures aux labels,
+sur toutes les issues du lot (sous-lots compris) :
+
+```bash
+# Issues citees par un scenario HUMAIN (colonne « Issues » des procedures)
+grep -rh '^\*\*Validation\*\* : HUMAIN' tests/procedures/ | grep -o '#[0-9]\+' | sort -u
+# Issues du lot portant le label (lot decoupe : une commande par sous-lot LOT-N.M)
+gh issue list --milestone "<milestone>" --label "LOT-N" --label "VALID-HUMAINE" --state all --json number --jq '.[].number'
+```
+
+Une issue du lot citee par un scenario `HUMAIN` sans le label (ou l'inverse) → **GATE LOT bloque** : pas
+d'auto-validation ni de question ; ordre correctif a `deployer` (§9.13, `+`/`-`), `LABELS DONE`, puis seulement
+le GATE LOT. Un `TEST-WRITER DONE` du lot sans ligne `Validation humaine` bloque de meme (DONE renvoye au test-writer).
+Le CDP consigne le controle au compte rendu : `Controle VALID-HUMAINE LOT-N : conforme (#217 #219 | aucune)`.

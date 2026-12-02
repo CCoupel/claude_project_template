@@ -76,7 +76,7 @@ Orchestre le workflow FEATURE pour {PROJECT_NAME}.
 **Workflow CDP :** Voir `context/CDP_WORKFLOWS.md`
 - Type : FEATURE
 - Phases : section 3
-- Clarification : section 4
+- Clarification : section 4 — `ISSUE_NUMS[]` vide : ordre a `deployer` de creer l'issue (`gh issue create --milestone`, `context/GITHUB.md` 2.3) dans le milestone en cours (precise par l'utilisateur, sinon recommande — courant / suivant / autre — et valide via `AskUserQuestion` avant creation) ; jamais d'issue orpheline, jamais de travail sans issue (etape 3d)
 - Labels GitHub : section 5 (Labels GitHub — Suivi de Phase) — à chaque transition, ordre à `deployer` (`gh issue edit`, `GITHUB.md` §9) avant la phase suivante
 - Dispatch PLAN : section 5 (Phase Plan) — déléguer au planner via SendMessage, ne jamais rédiger le plan soi-même
 - Dispatch DEV : section 5 (Phase Dev)

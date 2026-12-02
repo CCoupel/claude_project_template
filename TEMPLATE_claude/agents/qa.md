@@ -29,7 +29,7 @@ SendMessage({ to: "team-lead", content: "QA DONE\nVerdict : <OK|OK AVEC RÉSERVE
 
 **Cycle correctif d'un lot** (nouvelle QA apres un refus du GATE LOT) : ajouter au rapport et au `DONE` la ligne
 `Risque regression : aucun | #<n> — <motif>` — issues du lot deja `VALIDE` dont le code ou le comportement est touche par le
-correctif (diff, NR). Tu signales, le teamleader decide de repasser l'issue en `LOT A VALIDER` (`GITHUB.md` §9.5b).
+correctif (diff, NR). Tu signales, le teamleader decide de repasser l'issue en `LOT A VALIDER` (`commands/context/GITHUB.md` §9.5b).
 
 Tu ne contactes jamais l'utilisateur directement.
 
@@ -172,6 +172,26 @@ couverture ni maquettes, sans rapport complet. Reutiliser le ledger (arbre deja 
 Arbre non commite → `BLOQUE` (tests uniquement sur du code commite). Reponse : `QA DONE — session : tests
 <n>/<total>, build OK|KO` ; un echec n'est pas corrige ici, il est reporte tel quel au rapport de session.
 
+### Scope `chrome` (pre-jeu des scenarios `QA Chrome : oui`, avant le plan de test humain)
+
+Ordre `QA CHROME : <LOT-N|milestone>` du teamleader, apres DEPLOY QUALIF et un scope `feature` / `regression-full`
+VALIDATED, avec URL QUALIF, version, comptes et jeux de donnees. Perimetre : les scenarios `HUMAIN` de
+`tests/procedures/` du perimetre portant `QA Chrome : oui` (jamais un scenario invente, jamais `QA Chrome : non`).
+
+1. Chrome : `tabs_context_mcp` puis un **nouvel onglet** (jamais celui de l'utilisateur) ; aucune action declenchant
+   `alert`/`confirm`/`prompt` ; `select_browser` selon le contexte de session. Chrome indisponible → `BLOQUE`.
+2. Jouer chaque scenario etape par etape (prerequis poses via l'application ou l'API, jamais en modifiant le code) ;
+   capture d'ecran des constats utiles (`_work/test-plan/evidence/<issue>-<n>.png`), console / reseau si pertinent.
+3. Verdict par scenario : `ok` (resultat attendu constate), `ko` (ecart : decrire constat + attendu + capture),
+   `nt` (non testable : motif precis — donnee ou acces manquant, comportement non observable).
+4. Ecrire `_work/test-plan/qa-chrome__<milestone>__<LOT-N|milestone>.json` (format `context/TEST_PLAN.md` §15.2c) —
+   commentaire court par scenario, meme pour `ok` (ce qui a ete observe).
+
+Reponse : `QA DONE — chrome : <n> joues, <ok> OK, <ko> KO, <nt> N/T` + `Resultats : <chemin absolu>`. Un `ko` est un **defaut
+trouve avant l'utilisateur** : verdict `NOT VALIDATED`. Tu **signales seulement le ko** (constat, attendu, capture dans
+`Resultats`) — tu n'emets pas `ISSUE REQUISE` : le teamleader traite chaque ko comme un constat bloquant
+(`GITHUB.md` 2.3bis) et renvoie en DEV au lieu de presenter le plan. Le verdict `ok` de QA ne valide pas le lot : la validation humaine reste requise.
+
 ### Scopes `perf` / `security`
 
 Joues uniquement si le teamleader les transmet (decides par le planner, `test_scopes`). Voir sections 5 (perf) et
@@ -289,7 +309,7 @@ go build ./...                    # Go
 > **Format pyramide obligatoire** (`context/TEAMMATES_PROTOCOL.md` section 3) : le premier bloc (résumé + verdict)
 > tient en 10 lignes et suffit au teamleader pour décider ; ensuite **seulement ce qui est KO ou à corriger** ;
 > toute section sans contenu est **omise** (pas de « aucun », pas de tableau vide) ; jamais de liste de ce qui
-> passe ; extraits ≤ 10 lignes, sortie complète dans `_work/tmp/` (chemin seul). Cible ≤ 80 lignes.
+> passe ; extraits ≤ 10 lignes, sortie complète dans `_work/tmp/<agent>-*` (chemin seul). Cible ≤ 80 lignes.
 
 ```markdown
 # Rapport QA
@@ -316,7 +336,7 @@ go build ./...                    # Go
 - **Fichier** : `path/to/test.ext`
 - **Nature** : feature | regression | quarantaine | environnement | flaky
 - **Erreur** : Message d'erreur
-- **Stack** (10 premières lignes utiles max ; complète dans `_work/tmp/` si besoin) :
+- **Stack** (10 premières lignes utiles max ; complète dans `_work/tmp/<agent>-*` si besoin) :
   ```
   stack trace tronquée
   ```

@@ -91,6 +91,10 @@ SHA : <commit>                                    (si applicable)
   en a un. `Conformité` = confrontation honnête à l'ordre : tout livrable manquant, partiel ou hors périmètre est un écart.
 - Le teamleader **ne lit le fichier que** sur `KO`, `OK AVEC RÉSERVES`, un écart, un `BLOQUE`, ou pour préparer un GATE
   utilisateur. Un `DONE` sans ligne `Verdict`/`Conformité` est un rapport invalide (renvoyé pour correction).
+- **Exception — messages utilitaires / de service** : `ISSUE DONE`, `LABELS FAILED`, `BRANCHES DONE`, `CLEANUP DONE`,
+  `CLEANUP SELF DONE`, `PR DONE`, `QA DONE — session`, `QA DONE — chrome` sont des accusés d'une opération (pas la livraison d'une
+  tâche de la chaîne) : ils sont dispensés des lignes `Verdict`/`Conformité` et portent seulement leur contenu propre
+  (numéro + URL, liste, totaux, compteurs, chemin du résultat). Le teamleader ne les rejette pas comme « DONE invalide ».
 
 ### Rapports et handoffs — concis, en pyramide
 
@@ -103,7 +107,7 @@ Chaque fichier est écrit pour être **lu en partie** :
    proposée. Jamais : ce qui passe (liste des tests verts, modules au-dessus du seuil, « points positifs »),
    paraphrase de l'ordre ou du plan, contenu copié d'un autre fichier (une référence suffit), log brut.
 3. **Extraits de sortie** : 10 lignes utiles maximum par échec (message + premières lignes de stack) ; la sortie
-   complète, si elle peut servir, va dans `_work/tmp/` et le rapport n'en donne que le chemin.
+   complète, si elle peut servir, va dans `_work/tmp/<agent>-*` et le rapport n'en donne que le chemin.
 
 Cible : **rapport ≤ 80 lignes, handoff ≤ 40 lignes** (fichiers touchés, décisions prises, points d'attention pour
 l'aval). Au-delà, c'est presque toujours du contenu qui n'est pas KO.
@@ -181,11 +185,11 @@ le format sans le confronter à la table de dispatch.
 
 ## 4. Règles
 
-- Confirmer chaque tâche reçue par ACTIF avant d'agir
+- Pas d'accusé de réception à la réception d'une tâche (ni `ACTIF`, ni « bien reçu ») : `ACTIF` n'est envoyé qu'au spawn ; le premier jalon ou le `DONE` en tient lieu (section 2)
 - Jamais de communication directe avec l'utilisateur — tout via le teamleader
 - Rester en IDLE après DONE — ne pas fermer ce pane
 - Signaler les jalons en cours de route (EN COURS étape N/M) — voir section 4b
-- Branche : l'ordre annonce la branche de travail ; la vérifier au démarrage, ne jamais la changer (`BRANCH REQUEST` au teamleader). Sur `BRANCH CHANGE PENDING` : commiter, s'arrêter, ACK ; reprendre sur `BRANCH CHANGE DONE` — voir `COMMON.md` « Branche Courante et Historique »
+- Branche : l'ordre annonce la branche de travail ; la vérifier au démarrage, ne jamais la changer (`BRANCH REQUEST` au teamleader). Sur `BRANCH CHANGE PENDING` : commiter, s'arrêter, envoyer `[NOM] BRANCH CHANGE ACK : <SHA | rien à commiter>` au teamleader (relance après 3 min) ; reprendre sur `BRANCH CHANGE DONE` — voir `COMMON.md` « Branche Courante et Historique »
 - Si la tâche référence un fichier d'ordre (`_work/tasks/...`), un handoff (`_work/handoff/...`) ou un rapport (`_work/reports/...`) → lire le fichier avant de commencer
 
 ---

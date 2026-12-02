@@ -38,10 +38,10 @@ verification de l'etat du projet.
 [GIT] --> deployer : SESSION STATE final (arbre propre ; jamais de push pendant le dev, COMMON.md 7.1)
     |
     v
-[NETTOYAGE] --> CLEANUP SELF a chaque teammate (en parallele), puis /cleanup --session : temporaires, builds, caches du depot + caches globaux de compilation (Go...) (apres le controle git, filet = historique pousse)
+[BRANCHES] --> deployer : classer les branches residuelles ; supprimer les sures sur confirmation
     |
     v
-[BRANCHES] --> deployer : classer les branches residuelles ; supprimer les sures sur confirmation
+[NETTOYAGE] --> CLEANUP SELF a chaque teammate (envoye ici, une seule fois, en parallele), puis /cleanup --session : temporaires, builds, caches du depot + caches globaux de compilation (Go...) (apres le controle git, filet = historique pousse)
     |
     v
 [TEAM] --> Fermer tous les teammates (/team-delete --force)
@@ -148,27 +148,9 @@ passage des issues en `DONE`, jamais avant ; tous les agents partagent le meme c
 
 Arbre encore sale (fichiers apparus depuis l'etape 1) → meme question qu'a l'etape 1.
 
-### 4ter. NETTOYAGE — Menage des fichiers du projet
-
-Apres le controle git (etape 4) : le ménage vient après les commits, et un fichier suivi supprimé par erreur reste
-récupérable depuis l'historique poussé (`cleanup.md` « Filet de sécurité git »). `/end-session` ne pousse jamais
-(COMMON.md 7.1) : si des commits locaux ne sont pas poussés, `/cleanup` ne propose que les fichiers non suivis /
-ignorés et signale les fichiers suivis (« pousser d'abord »). Commits locaux non poussés → `AskUserQuestion` :
-`"Commits non poussés — pousser la branche avant le ménage ?"` — options : **Pousser** (ordre `deployer`, exception
-explicite et validée à 7.1, uniquement sur accord) / **Ne pas pousser** (Recommandé : ménage limité aux fichiers
-non suivis / ignorés). **D'abord** `CLEANUP SELF` a chaque teammate actif (`agents/context/COMMON.md` « Purge de Fin de Session »), tous
-en parallele ; attendre tous les `DONE` et transmettre leurs `CLEANUP MANIFEST` a `deployer`. **Puis** executer
-`/cleanup --session` en suivant `cleanup.md` (passe globale — worktrees residuels propres et `/tmp` inclus) :
-pas de categorie `_work/` (purgee a l'etape 6), **caches de compilation globaux (categorie G : cache Go, ccache...)
-inclus** — c'est le premier consommateur d'espace disque des nœuds, ils sont purges systematiquement en fin de
-session (les caches de telechargement npm/pip/modcache restent hors `--session`) ; une seule question (`Tout supprimer (SURE)` Recommande),
-`A_ARBITRER` et `SIGNALE` renvoyes au rapport sans question — donc aucune suppression de fichier suivi en
-fin de session. Rien a nettoyer → passer sans message. Aucune team active → etape non executee, le signaler
-dans le rapport (« menage non fait — relancer `/cleanup` »).
-
 ### 4bis. BRANCHES — Branches residuelles
 
-Le nettoyage normal a lieu en fin de `/deploy prod` (`agents/deploy.md` Étape 6), dont les règles s'appliquent
+Le nettoyage normal a lieu en fin de `/deploy prod` (`agents/context/DEPLOY_RELEASE.md` Étape 6), dont les règles s'appliquent
 ici. Cette étape rattrape ce qui a échappé à ce nettoyage : PROD jamais déployée, mécanisme `promote`, merge fait
 à la main, session interrompue, PR externe mergée. **Source unique du classement** : `/start-session` (étape 5bis)
 réutilise ce script en lecture seule.
@@ -251,6 +233,25 @@ n'est pas du ressort de `/end-session` : le noter dans le rapport (« Pour la pr
 > `git branch -D` d'une branche non courante est permis à `deployer` pour ce nettoyage (`agents/context/COMMON.md`
 > « Branche Courante », exception nettoyage) : il ne touche pas au HEAD. Une suppression de branche distante ne
 > pousse aucun commit — compatible avec COMMON.md §7.1.
+
+### 4ter. NETTOYAGE — Menage des fichiers du projet
+
+Apres le controle git (etape 4) : le ménage vient après les commits, et un fichier suivi supprimé par erreur reste
+récupérable depuis l'historique poussé (`cleanup.md` « Filet de sécurité git »). `/end-session` ne pousse jamais
+(COMMON.md 7.1) : si des commits locaux ne sont pas poussés, `/cleanup` ne propose que les fichiers non suivis /
+ignorés et signale les fichiers suivis (« pousser d'abord »). Commits locaux non poussés → `AskUserQuestion` :
+`"Commits non poussés — pousser la branche avant le ménage ?"` — options : **Pousser** (ordre `deployer`, exception
+explicite et validée à 7.1, uniquement sur accord) / **Ne pas pousser** (Recommandé : ménage limité aux fichiers
+non suivis / ignorés). **D'abord** `/end-session` envoie `CLEANUP SELF` a chaque teammate actif (`agents/context/COMMON.md` « Purge de Fin de Session »), tous
+en parallele ; attendre tous les `DONE` et transmettre leurs `CLEANUP MANIFEST` a `deployer`. `/end-session` est **seul emetteur** de
+`CLEANUP SELF` pour la session : `/cleanup --session` ne le renvoie pas (`cleanup.md` « Delegation »), jamais de double envoi. **Puis** executer
+`/cleanup --session` en suivant `cleanup.md` (passe globale — worktrees residuels propres et `/tmp` inclus) :
+pas de categorie `_work/` (purgee a l'etape 6), **caches de compilation globaux (categorie G : cache Go, ccache...)
+inclus** — c'est le premier consommateur d'espace disque des nœuds, ils sont purges systematiquement en fin de
+session (les caches de telechargement npm/pip/modcache restent hors `--session`) ; une seule question (`Tout supprimer (SURE)` Recommande),
+`A_ARBITRER` et `SIGNALE` renvoyes au rapport sans question — donc aucune suppression de fichier suivi en
+fin de session. Rien a nettoyer → passer sans message. Aucune team active → etape non executee, le signaler
+dans le rapport (« menage non fait — relancer `/cleanup` »).
 
 ### 5. TEAM — Fermeture des teammates
 
