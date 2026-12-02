@@ -191,3 +191,13 @@ func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 - [ ] Logique dans `internal/<domaine>/`, `cmd/` reste mince (paquets testables en parallele) ; `t.Parallel()` si independant ; aucune attente fixe (`time.Sleep`) dans les tests — attente sur evenement avec echeance
 - [ ] Tests integration si necessaire
 - [ ] Documentation des endpoints
+
+## Purge de ma toolchain (`CLEANUP SELF`)
+
+Sur l'ordre `CLEANUP SELF` (`context/COMMON.md` « Purge de Fin de Session »), je purge ce que ma stack a produit, par
+la commande native de l'outil, jamais `rm` sur un chemin en dur :
+
+- Cache Go : `go clean -cache -testcache` (emplacement : `go env GOCACHE`). `go clean -modcache` seulement sur demande (telechargement).
+- Binaires de build du composant (`bin/`, `releases/` ignores) produits par toi.
+- Mes temporaires `/tmp/<projet>-<agent>-*`, `_work/tmp/<agent>-*`, mes worktrees `.claude/worktrees/*`, mes processus de fond.
+- Hors liste ci-dessus (outil specifique du projet) : `CLEANUP MANIFEST : <chemin ou commande> — <taille>` dans mon `DONE`.

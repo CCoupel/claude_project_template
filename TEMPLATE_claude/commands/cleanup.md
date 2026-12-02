@@ -19,7 +19,7 @@ $ARGUMENTS
 | (vide) | Scan complet, toutes les catégories |
 | `tmp` | Temporaires et déchets d'éditeur/OS (catégorie T) |
 | `build` | Artefacts de build et anciennes releases (catégories B, R) |
-| `cache` | Caches régénérables (catégorie C) |
+| `cache` | Caches régénérables : dans le dépôt (C) et globaux de compilation hors dépôt (G) |
 | `work` | Dossier de travail `_work/` (catégorie W) |
 | `--session` | Mode appelé par `/end-session` : pas de catégorie W (déjà purgée par l'étape 6), une seule question |
 
@@ -37,6 +37,9 @@ s'exécute sans argument utilisateur, avec `--session`.
 
 ```
 /cleanup
+    |
+    v
+[TEAMMATES] --> chaque teammate actif : CLEANUP SELF (ses temporaires, worktrees, caches de sa toolchain, MANIFEST)
     |
     v
 [SCAN] --> deployer : CLEANUP SCAN (lecture seule : candidats, taille, classe SURE / A_ARBITRER / SIGNALE)
@@ -63,8 +66,14 @@ Le scan et la suppression sont des ordres à `deployer` (`agents/deploy.md` « T
 
 | Besoin | Ordre | Agent |
 |---|---|---|
+| Purge de ce que chaque agent a produit | `CLEANUP SELF` (`context/COMMON.md` « Purge de Fin de Session »), tous en parallèle ; attendre tous les `DONE` | tous les teammates actifs |
 | Inventaire des candidats (lecture seule) | `CLEANUP SCAN : <scope> [--session]` | `deployer` |
 | Suppression de la liste validée | `CLEANUP APPLY : <liste>` | `deployer` |
+
+**Pourquoi deux niveaux** : chaque agent purge ce qu'il a produit et connaît (y compris une toolchain que le template
+ne connaît pas — `CLEANUP MANIFEST`), puis `deployer` fait **une seule** passe globale : caches partagés (purgés une fois,
+sans builds concurrents), `/tmp`, orphelins de teammates plantés ou déjà fermés, worktrees. Les `CLEANUP SELF` passent
+**avant** le scan pour que celui-ci voie l'état final.
 
 ## Filet de sécurité git (prérequis)
 
@@ -98,6 +107,10 @@ Chaque candidat reçoit une **classe** (même vocabulaire que le classement des 
 | **B** — Builds | Sorties de build de la stack (`dist/`, `build/`, `out/`, `target/`, `bin/`/`obj/` .NET, `.next/`, `.nuxt/`, `.pio/`, `.build/`, `releases/`, `*.o`, `*.class`, binaires compilés...) | Liste de la stack depuis `project-config.json` (`commands.build`, composants) + répertoires ci-contre **seulement s'ils sont gitignorés** | `SURE` si ignoré ; suivi → `A_ARBITRER` (proposition `git rm`) |
 | **R** — Anciennes releases | Artefacts versionnés dans un dossier de releases : on garde les `N` plus récents (défaut `N=2`) et la version courante (`VERSION_FILE`) | Tri par version SemVer du nom ou, à défaut, par date | `SURE` si ignoré ; suivi → `A_ARBITRER` |
 | **C** — Caches | `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `.cache/`, `.parcel-cache/`, `.turbo/`, `.gradle/`, coverage (`.coverage`, `htmlcov/`, `coverage/`) | Répertoires/fichiers ignorés | `SURE` |
+| **G** — Caches globaux (hors dépôt) | Caches de compilation/test **utilisateur**, hors du dépôt, qui saturent le disque du nœud/conteneur : Go (`go env GOCACHE` — `~/.cache/go-build`, + cache de tests), `~/.cache/pip`, `~/.npm/_cacache`, `~/.cache/yarn`, pnpm store, `~/.gradle/caches`, `~/.m2` (hors `settings.xml`), `~/.cargo/registry/cache`, `~/.cache/ccache`, `~/.nuget/packages`, `~/.cache/pre-commit`, `~/.cache/electron`, `~/.cache/JetBrains` — uniquement ceux des stacks du projet (`project-config.json`) | Pas de `find`/`rm` : taille via `du -sh` du chemin renvoyé par l'outil (`go env GOCACHE`, `npm config get cache`, `pip cache dir`…) ; purge par la **commande native de l'outil** (cf. `agents/deploy.md` « Tache CLEANUP ») | Caches de **compilation / test** (Go `-cache` `-testcache`, `ccache`, `go-build`) : `SURE`, y compris en `--session` ; caches de **téléchargement** de dépendances (`GOMODCACHE`, npm, pip, cargo registry, gradle, m2) : `A_ARBITRER` — réseau requis ensuite, jamais proposés en `--session` |
+| **G+** — Caches découverts (hors liste) | Toolchain inconnue de la liste G (stack « Autre », outil spécifique) : (a) les `CLEANUP MANIFEST` déclarés par les teammates dans leurs `CLEANUP SELF DONE` ; (b) découverte générique : sous-dossiers de `~/.cache`, `~/.npm`, `~/.local/share` > 200 Mo, jamais touchés depuis la session | `du -sh` ; commande de purge fournie par l'agent (a) ou, à défaut, signalée sans suppression (b) | `A_ARBITRER` (jamais `SURE`, jamais en `--session`) — présentés avec taille et propriétaire supposé |
+| **U** — Temporaires hors dépôt | `/tmp/<projet>-*` et `$TMPDIR/<projet>-*` (dossiers `mktemp` des agents, `COMMON.md` « Confinement »), résidus d'outils de l'utilisateur courant (`go-build*`, `pip-*`, `npm-*`) non modifiés depuis > 1 h ou orphelins d'un teammate fermé | `find /tmp -maxdepth 1 -user "$(id -un)" -name '<projet>-*'` — **jamais** un fichier d'un autre utilisateur ni hors du préfixe projet | `SURE` |
+| **H** — Worktrees | `.claude/worktrees/<nom>` résiduels : branche `SURE` (mergée / sans commit hors `main`) ou worktree détaché dont `HEAD` est atteignable depuis `origin` | `git worktree list --porcelain` + règle de classement des branches (`end-session.md` 4bis) ; **modifications non commitées** → jamais supprimé, `SIGNALE` ; branche non mergée → `A_ARBITRER` | `SURE` si propre et mergé ; `MARKETING/` **jamais** |
 | **D** — Dépendances | `node_modules/`, `.venv/`, `vendor/` (reinstallation longue ou réseau requis) | Ignoré | `A_ARBITRER` — jamais proposé en mode `--session` |
 | **E** — Vides | Répertoires vides (hors `.git/`, `.gitkeep` contenant un répertoire voulu) | `find -type d -empty` | `SURE` si non suivi |
 | **W** — Travail `_work/` | `_work/tmp/`, `_work/tasks/` périmés ; tout `_work/` si aucun workflow en cours | Règle de la purge `end-session.md` étape 6 (`workflow-state.json`) ; maquettes et rapports conservés tant que le workflow vit | `SURE` |
@@ -106,13 +119,18 @@ Chaque candidat reçoit une **classe** (même vocabulaire que le classement des 
 ### Jamais touché (liste de protection, vérifiée à la proposition **et** re-vérifiée à l'application)
 
 - `.git/`, `.github/`, `.claude/` (agents, commandes, mémoire, `workflow-state.json`, `settings*.json`), `TEMPLATE_claude/`,
-  `.claude-launcher/`, `PRIVATE/`, `MARKETING/` et tout worktree (`git worktree list`)
+  `.claude-launcher/`, `PRIVATE/`, `MARKETING/` et tout worktree **sauf** les résiduels propres de `.claude/worktrees/`
+  (catégorie H : `git worktree remove`, sans `--force`, jamais `rm -rf`)
 - Tout fichier suivi par git **sans** accord explicite élément par élément (classe `A_ARBITRER`)
 - Fichiers non suivis **non ignorés** (probable travail en cours) : jamais supprimés par `/cleanup` ; listés dans le
   rapport (« non suivis, non ignorés — à commiter ou à ajouter à `.gitignore` ») sans proposition de suppression
 - Fichiers de configuration locale : `.env*`, `*.local`, `*.key`, `*.pem`, bases de données de dev (`*.db`, `*.sqlite*`)
   et dossiers `data/` — même ignorés, ils peuvent contenir des données non régénérables
-- Tout chemin qui sort du dépôt (lien symbolique, `..`) — les liens symboliques sont supprimés comme liens, jamais suivis
+- Tout chemin qui sort du dépôt (lien symbolique, `..`) — les liens symboliques sont supprimés comme liens, jamais suivis.
+  **Seule exception : la catégorie G**, dont les emplacements sont ceux que l'outil déclare lui-même (`go env GOCACHE`…,
+  jamais un chemin saisi à la main) et qui se purgent par la commande native de l'outil, jamais par `rm`. Si cet
+  emplacement est partagé avec d'autres projets/sessions du même nœud, la purge reste sûre (le cache est
+  concurrent-safe et se reconstruit) mais le prochain build est à froid — le signaler au rapport.
 
 ## Etapes Detaillees
 
@@ -135,6 +153,7 @@ Afficher un tableau lisible avant toute question :
  B     Builds (dist/, server-go/releases/)   34  118  Mo   SURE
  R     Anciennes releases (garde v1.4, v1.3)   6   21  Mo   SURE
  C     Caches (__pycache__, .pytest_cache)  310    1,8 Mo   SURE
+ G     Caches globaux (go-build, testcache) hors dépôt  2,4 Go   SURE
  D     Dépendances (node_modules/)        41200  410  Mo   A_ARBITRER
  W     _work/ (workflow terminé)              58    0,4 Mo   SURE
  X     Anomalie : assets/demo.mov suivi, 38 Mo           SIGNALE
@@ -198,10 +217,10 @@ Si un motif de nettoyage revient souvent (artefacts suivis qui devraient être i
 ```
 /cleanup
 
-[SCAN] deployer CLEANUP SCAN : 412 candidats, 142 Mo ✅
-🧹 Ménage proposé — T 1,2 Mo · B 118 Mo · R 21 Mo · C 1,8 Mo · W 0,4 Mo (SURE) — D 410 Mo (A_ARBITRER) — X 1 anomalie
+[SCAN] deployer CLEANUP SCAN : 412 candidats, 142 Mo + 2,4 Go de caches globaux ✅
+🧹 Ménage proposé — T 1,2 Mo · B 118 Mo · R 21 Mo · C 1,8 Mo · G 2,4 Go · W 0,4 Mo (SURE) — D 410 Mo (A_ARBITRER) — X 1 anomalie
 [VALIDATION] Tout supprimer (SURE) ; node_modules conservé
-[APPLICATION] deployer CLEANUP APPLY : 412 fichiers supprimés, 142 Mo libérés ✅
+[APPLICATION] deployer CLEANUP APPLY : 412 fichiers supprimés + `go clean -cache -testcache`, 2,5 Go libérés ✅
 
 --- Rapport de nettoyage ---
 Supprimé : 412 fichiers, 142 Mo — Signalé : assets/demo.mov (38 Mo suivi)

@@ -248,3 +248,13 @@ export class PrismaUserRepository implements UserRepository {
 - [ ] Tests unitaires
 - [ ] Tests integration (optionnel)
 - [ ] Documentation API (Swagger/OpenAPI)
+
+## Purge de ma toolchain (`CLEANUP SELF`)
+
+Sur l'ordre `CLEANUP SELF` (`context/COMMON.md` « Purge de Fin de Session »), je purge ce que ma stack a produit, par
+la commande native de l'outil, jamais `rm` sur un chemin en dur :
+
+- Sorties de build (`dist/`, `build/`, `.next/`, `.turbo/`, `.parcel-cache/`) produites par toi ; couverture (`coverage/`).
+- Cache npm/yarn/pnpm : seulement sur demande (telechargement) — `npm cache clean --force`, `yarn cache clean`, `pnpm store prune`.
+- Mes temporaires `/tmp/<projet>-<agent>-*`, `_work/tmp/<agent>-*`, mes worktrees `.claude/worktrees/*`, mes processus de fond.
+- Hors liste ci-dessus (outil specifique du projet) : `CLEANUP MANIFEST : <chemin ou commande> — <taille>` dans mon `DONE`.
