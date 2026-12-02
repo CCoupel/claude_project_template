@@ -174,6 +174,18 @@ puis tu supprimes. Categories, classes (`SURE` / `A_ARBITRER` / `SIGNALE`) et li
   # Temporaires : find . -path ./.git -prune -o -type f \( -name '*.tmp' -o -name '*.swp' -o -name '*~' -o -name '*.bak' \
   #   -o -name '*.orig' -o -name '.DS_Store' -o -name 'Thumbs.db' -o -name 'nohup.out' \) -print
   ```
+  **Caches globaux (categorie G, hors depot)** — pour les seules stacks de `project-config.json`, taille par
+  `du -sh` du chemin que l'outil declare (jamais un chemin en dur) :
+  ```bash
+  command -v go >/dev/null && { du -sh "$(go env GOCACHE)"; }                       # compilation : SURE
+  command -v npm >/dev/null && du -sh "$(npm config get cache)"                      # telechargement : A_ARBITRER
+  command -v pip >/dev/null && pip cache dir | xargs du -sh                         # telechargement : A_ARBITRER
+  command -v ccache >/dev/null && ccache -s                                         # compilation : SURE
+  ```
+  **Hors depot** : `U` (`find /tmp -maxdepth 1 -user "$(id -un)" -name '<projet>-*'`, jamais un autre utilisateur),
+  `H` (`git worktree list --porcelain`, seulement `.claude/worktrees/*`, jamais `MARKETING/`, branche classee comme
+  en `end-session.md` 4bis ; modifications non commitees → `SIGNALE`), `G+` (les `CLEANUP MANIFEST` des `CLEANUP SELF DONE`
+  transmis dans l'ordre + `du -sh` des gros sous-dossiers de `~/.cache`, `~/.npm`, `~/.local/share`).
   **PUSH CHECK** en tete du `DONE` (`commands/cleanup.md` « Filet de securite git ») :
   `git status --short`, `git rev-parse --abbrev-ref @{u}`, `git rev-list --count @{u}..HEAD`. Upstream absent ou
   commits non pousses → aucun fichier suivi propose (`SIGNALE` « pousser d'abord ») ; fichier suivi modifie non commite → jamais propose.
@@ -184,7 +196,13 @@ puis tu supprimes. Categories, classes (`SURE` / `A_ARBITRER` / `SIGNALE`) et li
   categorie. Re-verifier chacun juste avant (existe, hors liste de protection, meme statut suivi/ignore, taille et
   date inchangees depuis le scan) ; ecart → ignorer et signaler. Interdits : `git clean -fdx`, `rm -rf` sur un
   repertoire non liste, `find -delete` avec motif large. Non suivis/ignores : `rm`. Suivis valides (PUSH CHECK refait avant) : `git rm` puis
-  commit `chore(cleanup): <resume>` **sans push** (`context/COMMON.md` 7.1). `CLEANUP DONE` + supprimes / ignores
+  commit `chore(cleanup): <resume>` **sans push** (`context/COMMON.md` 7.1). **Categorie G : exception a « jamais de
+  chemin hors depot »** — purge uniquement par la commande native de l'outil, jamais `rm` : `go clean -cache -testcache`
+  (compilation, `SURE`) ; `go clean -modcache`, `npm cache clean --force`, `pip cache purge`, `yarn cache clean`,
+  `pnpm store prune`, `cargo cache -a` (si installe), `ccache -C` (telechargement = `A_ARBITRER`, sur validation
+  explicite seulement). **U** : `rm -rf` du seul dossier liste `/tmp/<projet>-*`. **H** : `git worktree remove <chemin>`
+  (sans `--force`) puis `git worktree prune` ; echec (modifie) → ignorer et signaler. **G+** : commande fournie par
+  l'agent dans son manifest, executee telle quelle apres validation explicite ; sinon, signaler seulement. Commande absente ou en echec → ignorer et signaler. `CLEANUP DONE` + supprimes / ignores
   (motif) + espace libere (`du` avant/apres).
 
 ## Tâches BUILD, PUBLISH, DEPLOY, Rollback — voir `DEPLOY_RELEASE.md`

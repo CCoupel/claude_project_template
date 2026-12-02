@@ -39,6 +39,29 @@ chemin absolu hors du repo ou `~/`. Seule exception : `/tmp` / `$TMPDIR` pour le
 - Si un outil impose un emplacement externe : accepte pour du non vital ; sinon, s'il ne peut pas etre redirige :
   **BLOQUE** et demander au teamleader.
 
+## Purge de Fin de Session — `CLEANUP SELF` (OBLIGATOIRE)
+
+Chaque teammate nettoie **ce qu'il a lui-meme produit** : sur l'ordre `CLEANUP SELF` du teamleader (envoye a tous les
+teammates actifs par `/end-session`, avant la passe globale de `deployer`) — et, de lui-meme, en fin de tache pour le
+non vital (Confinement ci-dessus). Perimetre strict : le sien, jamais ce qui appartient a un autre agent.
+
+1. **Temporaires** : tout `/tmp/<projet>-<agent>-*` et `_work/tmp/<agent>-*` qu'il a crees, plus les residus d'outils
+   qu'il a lances (`go-build*`, `pip-*`, `npm-*`, sorties de test, `*.log`, `*.pid`, processus de fond qu'il a demarres).
+2. **Worktrees** : ceux qu'il a crees sous `.claude/worktrees/<nom>` (`git worktree remove`, sans `--force` : un worktree
+   avec des modifications non commitees est signale, pas supprime). Jamais `MARKETING/` (worktree permanent `gh-pages`).
+3. **Caches et builds de sa toolchain** — **agents de stack (`dev-*`) uniquement**, section « Purge de ma toolchain » de
+   leur fichier : le cache de compilation/test **declare par l'outil** (`go env GOCACHE`…), par la commande native de
+   l'outil, **jamais `rm` sur un chemin en dur**. Les autres agents n'ont pas de cache global a purger (un cache global
+   partage purge par plusieurs agents en parallele fait des builds a froid et des echecs) : la passe globale
+   est a `deployer`.
+4. **Toolchain absente de la liste de `deployer`** (stack « Autre », outil specifique) : l'agent de stack **declare**
+   dans son `DONE` les caches/temporaires volumineux de son outil (`CLEANUP MANIFEST : <chemin ou commande native> — <taille>`) ;
+   `deployer` les integre a la passe globale (classe `A_ARBITRER` tant que l'utilisateur ne les a pas valides).
+
+Reponse : `CLEANUP SELF DONE` + liste supprimee / signalee + espace libere (`du` avant/apres). Protection : `.claude/`,
+`PRIVATE/`, `.env*`, `data/`, fichiers suivis par git — meme liste que `commands/cleanup.md`. Nettoyage impossible
+(fichier verrouille, outil absent) → le dire, ne pas insister.
+
 ## Elements Prives — `PRIVATE/` (OBLIGATOIRE)
 
 Tout element prive qui ne doit jamais etre commite (kubeconfig, tokens k8s / comptes de service, cles SSH,

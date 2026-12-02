@@ -38,7 +38,7 @@ verification de l'etat du projet.
 [GIT] --> deployer : SESSION STATE final (arbre propre ; jamais de push pendant le dev, COMMON.md 7.1)
     |
     v
-[NETTOYAGE] --> /cleanup --session : temporaires, builds, caches (apres le controle git, filet = historique pousse)
+[NETTOYAGE] --> CLEANUP SELF a chaque teammate (en parallele), puis /cleanup --session : temporaires, builds, caches du depot + caches globaux de compilation (Go...) (apres le controle git, filet = historique pousse)
     |
     v
 [BRANCHES] --> deployer : classer les branches residuelles ; supprimer les sures sur confirmation
@@ -64,7 +64,8 @@ que `start-session.md` etape 4), ils sont fermes avec les autres a l'etape 5 :
 | Commiter le travail en attente | `SESSION COMMIT : <message>` | `deployer` |
 | Tests + build de verification | `Scope : session` | `qa` |
 | CHANGELOG, docs, README, `MEMORY.md` | `DOC SESSION` | `doc-updater` |
-| Menage des fichiers (temporaires, builds, caches) | `CLEANUP SCAN` / `CLEANUP APPLY` (via `/cleanup --session`) | `deployer` |
+| Purge de ce que chaque agent a produit (temporaires, worktrees, caches de sa toolchain) | `CLEANUP SELF` | tous les teammates actifs |
+| Menage global (temporaires, builds, caches du depot et globaux, `/tmp`, worktrees residuels) | `CLEANUP SCAN` / `CLEANUP APPLY` (via `/cleanup --session`) | `deployer` |
 | Branches residuelles | `BRANCHES CLASSIFY` / `BRANCHES DELETE` | `deployer` |
 | `git stash` (operation HEAD du checkout principal) | — | teamleader (exception HEAD, `agents/context/COMMON.md` « Branche Courante ») |
 
@@ -155,8 +156,12 @@ récupérable depuis l'historique poussé (`cleanup.md` « Filet de sécurité g
 ignorés et signale les fichiers suivis (« pousser d'abord »). Commits locaux non poussés → `AskUserQuestion` :
 `"Commits non poussés — pousser la branche avant le ménage ?"` — options : **Pousser** (ordre `deployer`, exception
 explicite et validée à 7.1, uniquement sur accord) / **Ne pas pousser** (Recommandé : ménage limité aux fichiers
-non suivis / ignorés). Executer `/cleanup --session` en suivant `cleanup.md` :
-pas de categorie `_work/` (purgee a l'etape 6), une seule question (`Tout supprimer (SURE)` Recommande),
+non suivis / ignorés). **D'abord** `CLEANUP SELF` a chaque teammate actif (`agents/context/COMMON.md` « Purge de Fin de Session »), tous
+en parallele ; attendre tous les `DONE` et transmettre leurs `CLEANUP MANIFEST` a `deployer`. **Puis** executer
+`/cleanup --session` en suivant `cleanup.md` (passe globale — worktrees residuels propres et `/tmp` inclus) :
+pas de categorie `_work/` (purgee a l'etape 6), **caches de compilation globaux (categorie G : cache Go, ccache...)
+inclus** — c'est le premier consommateur d'espace disque des nœuds, ils sont purges systematiquement en fin de
+session (les caches de telechargement npm/pip/modcache restent hors `--session`) ; une seule question (`Tout supprimer (SURE)` Recommande),
 `A_ARBITRER` et `SIGNALE` renvoyes au rapport sans question — donc aucune suppression de fichier suivi en
 fin de session. Rien a nettoyer → passer sans message. Aucune team active → etape non executee, le signaler
 dans le rapport (« menage non fait — relancer `/cleanup` »).
@@ -302,7 +307,7 @@ fi
 - Build : [OK|KO|N/A]
 - Deploy : [PROD vX.Y.Z|staging|non deploye]
 - Branches residuelles : [aucune | N supprimees | <branche> conservee (N commits hors main)]
-- Nettoyage : [rien a nettoyer | N fichiers / X Mo supprimes | non fait — <motif>] ; signale : [aucun | <fichier>]
+- Nettoyage : [rien a nettoyer | N fichiers / X Mo supprimes dont caches globaux Y Go ; CLEANUP SELF : N/M teammates | non fait — <motif>] ; signale : [aucun | <fichier>]
 ```
 
 ## Exemple
