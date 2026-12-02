@@ -6,7 +6,7 @@ Gerer les milestones GitHub du projet : creation avec association d'issues, suiv
 
 ```
 /milestone new <version>                # Creer un milestone et associer des issues
-/milestone status                        # Progression du ou des milestones actifs
+/milestone status                        # Progression des milestones ouverts (en cours / planifies)
 /milestone close [version]               # Cloturer un milestone
 ```
 
@@ -26,7 +26,7 @@ Commandes disponibles :
 
   /milestone new <version>          Creer un milestone (ex: v1.4) — la due date GitHub
                                     est posee au demarrage du dev, pas ici
-  /milestone status                  Voir la progression des milestones actifs
+  /milestone status                  Voir la progression des milestones ouverts
   /milestone close [version]         Cloturer un milestone
 
 Exemples :
@@ -189,7 +189,7 @@ Prochaines etapes :
 
 ---
 
-## Mode STATUS — Progression des milestones actifs
+## Mode STATUS — Progression des milestones ouverts (en cours et planifies)
 
 Declenche si `$ARGUMENTS` est `status` ou vide apres `milestone`.
 
@@ -205,7 +205,7 @@ gh api repos/{owner}/{repo}/milestones \
 Pour chaque milestone ouvert, calculer le pourcentage et afficher :
 
 ```
-Milestones actifs :
+Milestones ouverts :
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   v1.4.0 — Authentification OAuth2  ████████░░░░░░░░  50%  (3/6 issues)
@@ -227,9 +227,9 @@ Commandes disponibles :
   /milestone close     Cloturer le milestone
 ```
 
-Si aucun milestone actif :
+Si aucun milestone ouvert :
 ```
-Aucun milestone actif.
+Aucun milestone ouvert.
 Creer un milestone : /milestone new <version>
 ```
 
@@ -368,10 +368,10 @@ gh api repos/{owner}/{repo}/milestones/<numero> \
   -f state="closed"
 ```
 
-### Etape 4bis — Nettoyage de la branche distante (complement a `agents/deploy.md` Etape 6)
+### Etape 4bis — Nettoyage de la branche distante (complement a `agents/context/DEPLOY_RELEASE.md` Etape 6)
 
 Couvre le cas d'un milestone clos **sans** etre passe par `/deploy prod` (abandonne, ou issues
-reportees vers le suivant) — dans ce cas l'Etape 6 de `deploy.md` (Tache DEPLOY PROD) ne s'est
+reportees vers le suivant) — dans ce cas l'Etape 6 de `agents/context/DEPLOY_RELEASE.md` (Tache DEPLOY PROD) ne s'est
 jamais executee et la branche `milestone/<version>` distante, si elle existe encore, n'a jamais
 ete nettoyee.
 

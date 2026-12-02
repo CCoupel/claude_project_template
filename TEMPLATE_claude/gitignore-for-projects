@@ -41,7 +41,7 @@ TEMPLATE_claude/
 !.env.example
 
 # Fichiers PROJET — toujours git trackes (ne pas ajouter ici)
-# .claude/CLAUDE.md
+# CLAUDE.md (racine du projet)
 # .claude/project-config.json
 # .claude/memory/
 # .claude/workflow-state.json

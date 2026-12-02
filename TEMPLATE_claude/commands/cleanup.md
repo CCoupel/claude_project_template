@@ -39,7 +39,7 @@ s'exécute sans argument utilisateur, avec `--session`.
 /cleanup
     |
     v
-[TEAMMATES] --> chaque teammate actif : CLEANUP SELF (ses temporaires, worktrees, caches de sa toolchain, MANIFEST)
+[TEAMMATES] --> chaque teammate actif : CLEANUP SELF (sauf si deja envoye par /end-session ou plus tot dans la session) (ses temporaires, worktrees, caches de sa toolchain, MANIFEST)
     |
     v
 [SCAN] --> deployer : CLEANUP SCAN (lecture seule : candidats, taille, classe SURE / A_ARBITRER / SIGNALE)
@@ -66,9 +66,14 @@ Le scan et la suppression sont des ordres à `deployer` (`agents/deploy.md` « T
 
 | Besoin | Ordre | Agent |
 |---|---|---|
-| Purge de ce que chaque agent a produit | `CLEANUP SELF` (`context/COMMON.md` « Purge de Fin de Session »), tous en parallèle ; attendre tous les `DONE` | tous les teammates actifs |
+| Purge de ce que chaque agent a produit | `CLEANUP SELF` (`agents/context/COMMON.md` « Purge de Fin de Session »), tous en parallèle ; attendre tous les `DONE` | tous les teammates actifs |
 | Inventaire des candidats (lecture seule) | `CLEANUP SCAN : <scope> [--session]` | `deployer` |
 | Suppression de la liste validée | `CLEANUP APPLY : <liste>` | `deployer` |
+
+**Qui envoie `CLEANUP SELF`** : `/cleanup` l'envoie lui-meme, sauf s'il l'a deja ete dans la session — appele par
+`/end-session` (`--session`), c'est `/end-session` qui l'a envoye (etape 4ter) et `/cleanup` ne le renvoie pas ; il
+reutilise les `CLEANUP MANIFEST` recus. Un `CLEANUP SELF` deja envoye dans la session (par un `/cleanup` precedent
+sans nouveau travail de teammate) n'est pas renvoye non plus.
 
 **Pourquoi deux niveaux** : chaque agent purge ce qu'il a produit et connaît (y compris une toolchain que le template
 ne connaît pas — `CLEANUP MANIFEST`), puis `deployer` fait **une seule** passe globale : caches partagés (purgés une fois,

@@ -55,7 +55,7 @@
 > (stack définie par le compagnon `<nom>.md`, obligatoire).
 
 > **Spawn** (`agents/context/MILESTONE_CADRAGE.md` 4.1) : `socle` = au `/start-session`, toujours ; `milestone` = si
-> l'agent est dans la team du milestone, validée au GATE 2 (la team d'un milestone en cours est respawnée au
+> l'agent est dans la team du milestone, validée au GATE 2 (la team du milestone en cours — milestone ouvert **avec due date** — est respawnée au
 > `/start-session`) ; `ponctuel` = à la demande, puis arrêté. Valeur historique `permanent` = `socle`.
 
 > **Fichier** pointe vers le `.template.md` — géré par sync, toujours présent. Un compagnon
@@ -80,6 +80,7 @@
 | `/start-session` | Démarrer la session (team, mémoire, backlog) |
 | `/end-session` | Clôturer la session (mémoire, git, dissolution team) |
 | `/team-status` | État des agents, fermeture sélective |
+| `/team-delete [--force]` | Fermer les teammates idle (ou tous avec `--force`) |
 | `/feature <desc>` | Nouveau workflow feature |
 | `/bugfix <desc>` | Workflow correction de bug |
 | `/hotfix <desc>` | Correction urgente prod |
@@ -91,7 +92,8 @@
 | `/qa [scope]` | Validation QA |
 | `/secu [scope]` | Audit sécurité |
 | `/backlog [desc]` | Consulter / traiter les GitHub Issues |
-| `/milestone status` | Progression du milestone actif |
+| `/marketing [version]` | Mettre à jour le site `gh-pages` après une release |
+| `/milestone status` | Progression du milestone en cours (ouvert avec due date) et des milestones planifiés |
 | `/progression` | État d'avancement des agents en cours |
 | `/cleanup [scope]` | Ménage des fichiers (temporaires, builds, caches) — proposé, jamais sans validation |
 | `/context-audit [scope]` | Audit doc (doublons, refs cassées) |
@@ -164,7 +166,7 @@ Contient : version courante, travail en cours (branche, phase, issues), décisio
   sensible — `/tmp` est partagé par tout le poste/conteneur) → `_work/tmp/`. Jamais de worktree, de livrable, de
   rapport/handoff ni d'élément privé dans `/tmp`. Supprimer son dossier `/tmp/<projet>-…` en fin de tâche.
 - Worktrees : `git worktree add --detach .claude/worktrees/<nom> <ref>` (sans créer de branche) puis `git worktree remove` en fin de tâche.
-- Branche courante : fixée par le teamleader seul ; les agents ne font ni `checkout`/`switch`/`reset` ni retour à un commit précédent dans le checkout principal (`BRANCH REQUEST` au teamleader) — voir `agents/context/COMMON.md`.
+- Branche courante : fixée par le teamleader seul ; les agents ne font ni `checkout`/`switch`/`reset` ni retour à un commit précédent dans le checkout principal (`BRANCH REQUEST` au teamleader ; sur `BRANCH CHANGE PENDING` : commiter, s'arrêter, répondre `BRANCH CHANGE ACK`) — voir `agents/context/COMMON.md`.
 - Ces dossiers sont gitignorés (`_work/`, `.claude/worktrees/`) — ne jamais les commiter.
 - Si un outil impose un emplacement externe : accepté s'il s'agit de temporaire non vital (`/tmp`, `$TMPDIR`) ;
   sinon rediriger via `TMPDIR=$PWD/_work/tmp` ; en cas d'impossibilité, **BLOQUE** et demande au teamleader/utilisateur.
@@ -231,6 +233,8 @@ silence : il est **décrit** puis **ajouté à l'environnement de bootstrap** po
 
 - **Branches** : `milestone/vX.Y.Z` — accueille tout le travail FEATURE/BUGFIX/HOTFIX/REFACTOR
   du cycle (un seul milestone en développement à la fois)
-- **Commits** : `type(scope): message` — types : `feat`, `fix`, `docs`, `refactor`, `test`, `chore`
-- **Tags** : `vX.Y.Z` — la CI patche et publie la release automatiquement
+- **Commits** : `type(scope): message` — types : `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `chore`, `perf` (liste de `agents/context/DEV_COMMON.md`)
+- **Tags** : `vX.Y.Z` — la CI patche et publie la release automatiquement ; la GitHub Release du tag est déjà créée par la CI
+  (`gh release view "vX.Y.Z"` réussit) : ne pas la recréer, seulement y poser les notes (`gh release edit "vX.Y.Z" --notes-file RELEASE_NOTES.md`).
+  `gh release create "vX.Y.Z" --verify-tag ...` ne sert qu'en repli, quand `gh release view` échoue (pipeline sans création de release)
 - **Jamais de travail direct sur `main`** — la branche milestone n'y est mergée qu'au déploiement PROD

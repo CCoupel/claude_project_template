@@ -38,6 +38,7 @@ Sinon -> workflow normal.
 | `unit` / `integration` / `e2e` | Un seul niveau |
 | `coverage` | Rapport de couverture (`commands.coverage`) |
 | `quick` | Lots tagues `smoke` de `tests/INDEX.md` |
+| `chrome` | Pre-jeu dans Chrome des scenarios `HUMAIN` marques `QA Chrome : oui` (ordre `QA CHROME : <LOT-N|milestone>`, apres DEPLOY QUALIF et QA `feature` / `regression-full` VALIDATED) — `context/TEST_PLAN.md` 15.2c |
 
 Plan de tests : `context/TEST_PLAN.md` section 15.
 

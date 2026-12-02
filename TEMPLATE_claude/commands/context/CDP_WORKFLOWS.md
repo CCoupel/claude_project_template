@@ -126,17 +126,28 @@ Si des zones d'ombre existent → les lister et attendre la validation utilisate
       → ajouter toutes les issues ouvertes du milestone à ISSUE_NUMS[] (dédupliquer)
 
    c. Si MILESTONE_NUM toujours indéfini (BUGFIX/HOTFIX sans référence explicite) :
-      → Chercher le milestone actuellement actif — au plus un milestone `OPEN` en développement
-        à la fois (règle d'or, voir `context/VERSIONING.md` section 5.4) :
-        gh api repos/{owner}/{repo}/milestones --jq '.[] | select(.state=="open")'
-      → Un seul résultat → MILESTONE_NUM = ce milestone (BUGFIX/HOTFIX s'y intègre, aucune
-        création, commit direct sur sa branche `milestone/vX.Y.Z`)
-      → Aucun résultat → créer automatiquement le milestone cible `X.Y.Z+1` (Z+1 sur la
+      → Chercher le milestone « en cours » : seul un milestone `open` AVEC `due_on` posée l'est
+        (voir `context/GITHUB.md` section 3.0 ; un milestone `open` sans `due_on` est « planifié »,
+        pas en cours) :
+        gh api repos/{owner}/{repo}/milestones \
+          --jq '[.[] | select(.state=="open" and .due_on != null)] | sort_by(.due_on)'
+      → Un ou plusieurs résultats → MILESTONE_NUM = le plus ancien (`due_on` la plus proche) ;
+        plusieurs milestones en cours n'est pas anormal (BUGFIX/HOTFIX s'intègre au plus ancien,
+        aucune création, commit direct sur sa branche `milestone/vX.Y.Z`)
+      → Aucun milestone en cours, mais des milestones planifiés (`open` sans `due_on`) → ne pas
+        en choisir un silencieusement : proposer via `AskUserQuestion` d'en dater un (démarrage par
+        `deployer`) ou d'en créer un nouveau
+      → Aucun milestone `open` → créer automatiquement le milestone cible `X.Y.Z+1` (Z+1 sur la
         dernière version prod livrée) en suivant la logique de `/milestone new`
         (`commands/milestone.md` Mode NEW, `context/VERSIONING.md` section 5.7) → MILESTONE_NUM
-      → Plusieurs résultats (ne devrait pas arriver sous cette règle) → alerter l'utilisateur,
-        demander lequel cibler
       → tout développement doit être rattaché à un milestone, aucun cycle hors milestone (section 5.4)
+
+3d. Si ISSUE_NUMS[] est toujours vide (aucune issue citée ni trouvée) :
+   → tout travail est rattaché à une issue du milestone (`agents/context/COMMON.md` « Tout Travail
+     Rattache a une Issue du Milestone ») : ordre à `deployer` de créer l'issue (`gh issue create
+     --milestone`, `context/GITHUB.md` 2.3) dans MILESTONE_NUM s'il est résolu — sinon milestone précisé
+     par l'utilisateur ou **recommandé** (courant / suivant / autre) et validé via `AskUserQuestion`
+     AVANT toute création (jamais d'issue orpheline) → ajouter le numéro à ISSUE_NUMS[]
 
 4. Persister dans workflow-state.json :
    issue_nums: ISSUE_NUMS[]
@@ -219,11 +230,11 @@ Enchaîner directement sur la phase suivante sans autre attente.
 | Planner `DONE`, question GATE 2 posée | `PLAN A VALIDER` (avant la question) | `PLANNING` |
 | GATE 2 validé (plan accepté, DEV pas encore lancé) | `PRET` | `PLANNING`, `PLAN A VALIDER` |
 | Ordre DEV du lot (Phase Dev) | `EN COURS` | `PLANNING`, `PRET`, `EN REVIEW`, `EN QA`, `PLAN A VALIDER`, `LOT A VALIDER`, `VALIDE`, `A PUBLIER`, `DONE` |
-| Retour Phase Dev (cycle REVIEW ou QA) | `EN COURS` | `EN REVIEW`, `EN QA` |
-| Retour DEV `DONE` (entrée Phase Review) | `EN REVIEW` | `EN COURS`, `PLANNING`, `PRET`, `EN QA`, `DONE` |
-| Entrée Phase QA — mode parallèle (`qa_parallelizable` != false, dès TEST-WRITER DONE) | `EN QA` | `EN COURS`, `PLANNING`, `PRET`, `DONE` (garder `EN REVIEW`) |
-| Entrée Phase QA — mode séquentiel (après verdict Review positif) | `EN QA` | `EN REVIEW`, `EN COURS`, `PLANNING`, `PRET`, `DONE` |
-| QA VALIDATED (et Review déjà approuvée) | `DONE` — puis push de la branche et CI | `EN QA`, `EN REVIEW`, `EN COURS`, `PLANNING`, `PRET` |
+| Retour Phase Dev (cycle REVIEW ou QA) | `EN COURS` | `PLANNING`, `PRET`, `EN REVIEW`, `EN QA`, `PLAN A VALIDER`, `LOT A VALIDER`, `VALIDE`, `A PUBLIER`, `DONE` |
+| Retour DEV `DONE` (entrée Phase Review) | `EN REVIEW` | `EN COURS`, `PLANNING`, `PRET`, `EN QA`, `PLAN A VALIDER`, `LOT A VALIDER`, `VALIDE`, `A PUBLIER`, `DONE` |
+| Entrée Phase QA — mode parallèle (`qa_parallelizable` != false, dès TEST-WRITER DONE) | `EN QA` | `EN COURS`, `PLANNING`, `PRET`, `PLAN A VALIDER`, `LOT A VALIDER`, `VALIDE`, `A PUBLIER`, `DONE` (garder `EN REVIEW`) |
+| Entrée Phase QA — mode séquentiel (après verdict Review positif) | `EN QA` | `EN REVIEW`, `EN COURS`, `PLANNING`, `PRET`, `PLAN A VALIDER`, `LOT A VALIDER`, `VALIDE`, `A PUBLIER`, `DONE` |
+| QA VALIDATED (et Review déjà approuvée) | `DONE` — puis push de la branche et CI | `EN QA`, `EN REVIEW`, `EN COURS`, `PLANNING`, `PRET`, `PLAN A VALIDER`, `LOT A VALIDER`, `VALIDE`, `A PUBLIER` |
 | Lot déployé en QUALIF, question GATE LOT posée (lot à issue `VALID-HUMAINE` ; lot auto-validé : aucune transition) | `LOT A VALIDER` (avant la question) | `DONE` |
 | Issue validée au GATE LOT (avec lots) ; lot auto-validé : au push (`DONE` → `VALIDE`) | `VALIDE` — le push de la branche (lot entier) et la CI suivent quand **toutes** les issues du lot sont `VALIDE` | `LOT A VALIDER` (lot auto-validé : `DONE`) |
 | GATE LOT refusé (validation partielle) | issues concernées : `EN COURS` (Cas A) / `PLANNING` (Cas B) ; autres issues du lot : `VALIDE` (elles attendent, pas de push partiel, le lot reste le lot courant) | `LOT A VALIDER` |
@@ -353,7 +364,7 @@ Toute recherche/comparaison de milestone par version porte sur le **préfixe** `
 titre entier (le nom ne doit jamais empêcher un matching).
 - Un cycle FEATURE crée/utilise le milestone GitHub `vX.Y.Z[ — nom]`, clôturé au deploy PROD (tag `vX.Y.Z` identique).
 - Un cycle BUGFIX/HOTFIX sans milestone actif crée automatiquement le milestone `vX.Y.(Z+1)` (sans nom, création non-interactive) — plus de cycle "hors milestone" qui patcherait silencieusement une livraison.
-- `deploy.template.md` lit `X.Y.Z` directement depuis `{VERSION_FILE}` à la promotion (déjà fixé par le milestone à l'ouverture du cycle) — aucun recalcul, et matche le milestone à clôturer par préfixe (voir `deploy.template.md` Tâche DEPLOY PROD, Étape 6).
+- `deploy.template.md` lit `X.Y.Z` directement depuis `{VERSION_FILE}` à la promotion (déjà fixé par le milestone à l'ouverture du cycle) — aucun recalcul, et matche le milestone à clôturer par préfixe (voir `deploy.template.md` Tâche DEPLOY PROD, `agents/context/DEPLOY_RELEASE.md` Étape 6).
 
 ### Phases Plan, Dev, Review, QA, Doc, Build — voir `CDP_WORKFLOWS_PHASES.md`
 
@@ -377,7 +388,7 @@ une sous-section par phase, **à lire à l'entrée de la phase seulement** (avec
 
 | Situation | Action |
 |-----------|--------|
-| Issue GitHub non trouvee | Proposer creation via `gh issue create` (milestone recommande, jamais orpheline — `context/GITHUB.md` 2.3) ou continuer sans |
+| Issue GitHub non trouvee | Proposer creation via `gh issue create` (milestone recommande, jamais orpheline — `context/GITHUB.md` 2.3) ; tout travail est rattache a une issue du milestone (`agents/context/COMMON.md` « Tout Travail Rattache a une Issue du Milestone »), pas de poursuite sans issue |
 | Plan refuse | Demander modifications |
 | Plan/cycle abandonne pendant la Phase Plan (`Annuler` au GATE 2, `/cdp abort`) | Fermer les sub-planners actifs le cas echeant (`SUBPLANNER_NAMES[]`, voir Phase Dev) avant de clore le workflow |
 | Review rejetee | Retour DEV avec corrections |

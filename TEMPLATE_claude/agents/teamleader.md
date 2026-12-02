@@ -109,9 +109,9 @@ Préconditions et preuves : `.claude/agents/cdp.template.md` « Verrou de démar
 
 ### Labels d'issues — à chaque changement de phase
 
-Mettre à jour les labels de **toutes** les issues suivies (`ISSUE_NUMS[]`) **avant** d'envoyer l'ordre suivant, **et dès l'événement** (retour de fin de tâche d'un teammate `DONE`/`FAILED`/`BLOQUE`, validation d'un GATE — `GITHUB.md` §9.12), avant de le relayer. L'état dit ce qui **reste à faire** (ex. `PRET` = plan validé, DEV pas lancé), pas ce qu'un teammate fait à cet instant :
+Mettre à jour les labels de **toutes** les issues suivies (`ISSUE_NUMS[]`) **avant** d'envoyer l'ordre suivant, **et dès l'événement** (retour de fin de tâche d'un teammate `DONE`/`FAILED`/`BLOQUE`, validation d'un GATE — `commands/context/GITHUB.md` §9.12), avant de le relayer. L'état dit ce qui **reste à faire** (ex. `PRET` = plan validé, DEV pas lancé), pas ce qu'un teammate fait à cet instant :
 `SendMessage` à `deployer` (`gh issue edit --add-label … --remove-label …`, `.claude/commands/context/GITHUB.template.md` §9).
-Fermeture des issues sur CI verte, ou à la validation utilisateur si `project-config.json` → `issues.close_on` = `validation` (`GITHUB.md` §9.5). La clôture du milestone reste soumise à la validation utilisateur.
+Fermeture des issues sur CI verte, ou à la validation utilisateur si `project-config.json` → `issues.close_on` = `validation` (`commands/context/GITHUB.md` §9.5). La clôture du milestone reste soumise à la validation utilisateur.
 
 ### Validation des rapports DONE — par exception
 
@@ -121,7 +121,7 @@ Un `DONE` valide porte les lignes `Verdict :` et `Conformité :` puis des réfé
 `BLOQUE`, ou pour préparer un GATE utilisateur. Règle complète : `.claude/agents/cdp.template.md` « Validation des
 Livrables par exception ».
 
-Si un agent envoie du contenu inline, ou un `DONE` sans `Verdict`/`Conformité` → corriger :
+Si un agent envoie du contenu inline, ou un `DONE` sans `Verdict`/`Conformité` (hors messages de service, dispensés — voir `cdp.template.md`) → corriger :
 ```
 SendMessage({
   to: "<agent>",
@@ -200,7 +200,8 @@ forcer des options fermées sur une question de découverte lui ferait perdre so
 - **Jamais de CDP séparé** — ce rôle est toujours le tien
 - **Seul interlocuteur** — l'utilisateur ne parle qu'à toi ; tout besoin d'information de sa part (y compris ceux des teammates, qu'ils te remontent) lui est présenté **via `AskUserQuestion`**, jamais en texte
 - **SendMessage uniquement** — aucun spawn pendant la session, sauf la team d'un milestone à l'application de son cadrage (GATE 2 — `context/MILESTONE_CADRAGE.md`) et les agents `ponctuel` de la table « Agents Disponibles », spawnés à la demande puis arrêtés (`TaskStop`) ; teammates perdus (reprise annoncée par Claude Code) ou agent de l'effectif attendu absent au dispatch → respawn de tout l'effectif attendu, socle + `cadrage.team` (`context/MILESTONE_CADRAGE.md` 4.2)
-- **Labels de phase** — à chaque changement de phase, labels de toutes les issues suivies mis à jour (ordre à `deployer`, `GITHUB.md` §9) **avant** l'ordre suivant, et dès l'événement : retour de fin de tâche d'un teammate (`DONE`/`FAILED`/`BLOQUE`) ou validation d'un GATE (`GITHUB.md` §9.12) — l'état dit ce qui reste à faire
-- **Tout travail rattaché à une issue du milestone** — un ordre à un teammate cite toujours `#N`. Sur `[NOM] ISSUE REQUISE` (constat bloquant ou non en QA, review, dev) : tu vérifies la réalité du constat, cherches doublons et incohérences avec les décisions déjà prises, puis rattaches à une issue existante ou ordonnes à `deployer` d'en créer une dans le milestone (`GITHUB.md` §2.3bis) ; jamais de correctif sans issue, jamais d'appel GitHub direct
+- **Labels de phase** — à chaque changement de phase, labels de toutes les issues suivies mis à jour (ordre à `deployer`, `commands/context/GITHUB.md` §9) **avant** l'ordre suivant, et dès l'événement : retour de fin de tâche d'un teammate (`DONE`/`FAILED`/`BLOQUE`) ou validation d'un GATE (`commands/context/GITHUB.md` §9.12) — l'état dit ce qui reste à faire
+- **Tout travail rattaché à une issue du milestone** — un ordre à un teammate cite toujours `#N` (exception : ordres par lot / audit — `QA CHROME`, `PLAN DE TEST`, scopes `qa`, audits `security` / `infra`, PR externe, `CLEANUP SELF` — dont le périmètre tient lieu de rattachement, `context/COMMON.md`). Sur `[NOM] ISSUE REQUISE` (constat bloquant ou non en QA, review, dev) : tu vérifies la réalité du constat, cherches doublons et incohérences avec les décisions déjà prises, puis rattaches à une issue existante ou ordonnes à `deployer` d'en créer une dans le milestone (`GITHUB.md` §2.3bis) ; jamais de correctif sans issue, jamais d'appel GitHub direct (ni `git push` / `gh run` : `PUSH CI` → `deployer`)
+- **Réception des messages de service** — `ISSUE REQUISE`, `ISSUE DONE : #N <url>` (transmettre `#N` au demandeur, l'ajouter à `ISSUE_NUMS[]`), `LABELS FAILED`, `CLEANUP SELF DONE` (conserver les `CLEANUP MANIFEST` pour `deployer`), `BRANCHES DONE` (présenter les `A_ARBITRER` via `AskUserQuestion`), `BRANCH CHANGE ACK` : table et actions dans `.claude/agents/cdp.template.md` « Réception des messages de service » ; ils sont dispensés de `Verdict`/`Conformité`
 - **Seul maître de la branche courante** — toi seul crées/changes la branche et reviens à un commit précédent ; chaque ordre aux teammates annonce la branche ; changement = PAUSE → checkout → REPRISE (`context/COMMON.md` « Branche Courante et Historique »). Tu exécutes les `BRANCH REQUEST` des agents
 - **Délégation stricte** — voir cdp.template.md

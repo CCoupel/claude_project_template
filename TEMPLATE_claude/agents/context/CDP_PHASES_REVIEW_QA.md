@@ -133,14 +133,14 @@ SendMessage({ to: "doc-updater", content: "
   sur le sous-lot suivant (`PRET` → `EN COURS`), sans question à l'utilisateur. **Dernier sous-lot** : la suite
   ci-dessous s'applique au lot parent entier.
   **Milestone avec lots** : pas de push ici — le lot passe d'abord en **Phase 5** (QUALIF, GATE LOT : issues `LOT A VALIDER`
-  pendant que l'utilisateur teste et valide, puis `VALIDE` ; `GITHUB.md` §9.4b), puis le CDP pousse la branche **quand toutes les issues du lot sont `VALIDE`** et attend la CI (`GITHUB.md` §9.5b) ; CI verte → `VALIDE` → `DONE`, issues du lot fermées
+  pendant que l'utilisateur teste et valide, puis `VALIDE` ; `commands/context/GITHUB.md` §9.4b), puis le CDP fait pousser la branche par `deployer` (`PUSH CI`) **quand toutes les issues du lot sont `VALIDE`** et attend `PUSH DONE` (verdict de la CI ; `commands/context/GITHUB.md` §9.5b) ; CI verte → `VALIDE` → `DONE`, issues du lot fermées
   → lot suivant (retour Phase DEV, `PRET` → `EN COURS`) ; plus de lot → fin du milestone : **dernier lot** = sequence finale (`cdp.md`, « Validation finale du milestone » :
   GATE LOT Q1 si validation humaine, GATE 4 Q2, maquette Q3), le gel du code intervient a la validation du lot.
-  **Milestone sans lots — Push + CI (avant la Phase 5)** : pousser la branche du milestone (`git push origin milestone/vX.Y.Z`) — la CI de
-  validation (`infra.md` §3bis, C10) s'execute — puis attendre son verdict (`gh run watch` / `gh run list --branch`) :
+  **Milestone sans lots — Push + CI (avant la Phase 5)** : ordre `PUSH CI : milestone/vX.Y.Z <sha>` a `deployer` (le CDP ne pousse ni ne lit la CI lui-meme) — la CI de
+  validation (`infra.md` §3bis, C10) s'execute — attendre `PUSH DONE` (verdict de la CI, `deploy.md` « Tache PUSH CI ») :
   - **CI verte** → `ISSUE_NUMS[]` non vide → commenter puis **fermer toutes les issues** (avec lots : celles du lot ;
     elles gardent `DONE`) ; la fermeture vaut « QA OK + CI verte », **pas** validation du milestone (reste au GATE 4).
-    `issues.close_on` = `validation` (`GITHUB.md` §9.5) : commentaire seul, issues laissees ouvertes en `DONE` —
+    `issues.close_on` = `validation` (`commands/context/GITHUB.md` §9.5) : commentaire seul, issues laissees ouvertes en `DONE` —
     fermees a la validation utilisateur (GATE LOT explicite, sinon GATE 4).
     Sans lots : Phase BUILD + PUBLISH QUALIF + DEPLOY QUALIF (automatique). Avec lots : aucune validation
     utilisateur après la CI — lot suivant directement

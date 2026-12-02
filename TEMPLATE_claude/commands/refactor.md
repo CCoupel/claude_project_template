@@ -74,6 +74,7 @@ Sinon -> workflow normal.
 - Verifier la couverture de tests existante : tests `regression` du composant dans `tests/INDEX.md` (NR du composant jouee par `qa` avant le refactoring)
 - Comprendre le comportement actuel
 - Lister les dependances
+- **Issue** : si aucune issue n'est citee (`ISSUE_NUMS[]` vide), ordre a `deployer` de creer l'issue (`gh issue create --milestone`, `context/GITHUB.md` 2.3) dans le milestone en cours (precise par l'utilisateur, sinon recommande — courant / suivant / autre — et valide via `AskUserQuestion` avant creation) ; jamais d'issue orpheline, jamais de travail sans issue
 
 **Si couverture insuffisante** : le test-writer ecrit les tests AVANT le refactoring (statut `regression`) ; ils ne changent plus pendant le refactoring (comportement identique).
 

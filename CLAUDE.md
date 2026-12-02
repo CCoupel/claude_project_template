@@ -120,14 +120,20 @@ Pas de modèle par stack : `/init-project` audite le pipeline existant ou le gé
 
 | Placeholder | Remplacé par |
 |-------------|-------------|
-| `{PROJECT_NAME}` | Nom du projet cible |
-| `{BACKEND_TECH}` | Stack backend (Go, Node.js...) |
-| `{FRONTEND_TECH}` | Stack frontend (React, Vue...) |
-| `{DATABASE}` | Base de données |
-| `{BUILD_CMD}` | Commande de build |
-| `{TEST_CMD}` | Commande de test |
-| `{VERSION_FILE}` | Fichier de version |
-| `{SRC_DIR}` | Répertoire source |
+| `{PROJECT_NAME}` | Nom du projet cible (`project-config.json` → `name`) |
+| `{TEAM_NAME}` | Nom de la team (`team_name`) |
+| `{ORG}` / `{PROJECT}` | Organisation et dépôt GitHub (`org`, `project`) |
+| `{REPO_URL}` | URL https du remote `origin` |
+| `{BACKEND_TECH}` / `{FRONTEND_TECH}` / `{DATABASE}` | Stack backend, frontend, base de données — `CLAUDE_TEMPLATE.md` uniquement |
+| `{PLUGIN_PLATFORM}` | Plateforme du plugin (`stack.plugin.platform`) |
+| `{BUILD_CMD}` / `{TEST_CMD}` | Commandes de build et de test (`commands.build`, `commands.test`) |
+| `{LINT_CMD}` / `{AUDIT_CMD}` / `{TYPECHECK_CMD}` / `{COVERAGE_CMD}` | Commandes lint, audit, typecheck, couverture (`commands.*`) |
+| `{VERSION_FILE}` | Fichier de version (`version_file`) |
+| `{SRC_DIR}` | Répertoire source (`src_dir`) |
+| `{ENV_NAME}` / `{ENV_NAME_LOWER}` / `{PUBLISH_TARGET}` / `{DEPLOY_TARGET}` / `{CI_PIPELINE}` | Fichiers d'environnement (`templates/environments/`), générés par environnement de `infrastructure.environments[]` |
+
+Source de vérité : le `sed` de `init-project.md` (section « Application des placeholders »). Les `{VAR}` d'exemple de
+`init-project.md` lui-même ne sont jamais substitués.
 
 ### Commits
 

@@ -104,7 +104,7 @@ puis deploiera les commandes et agents dans `.claude/`.
 | **COMMANDES** | `.claude/commands/*.md` | Depuis `TEMPLATE_claude/commands/*.md`, déployé en `*.md` — gitignore, pas de compagnon |
 | **AGENTS TEMPLATE** | `.claude/agents/*.template.md` | Depuis `TEMPLATE_claude/agents/*.md` (agents communs) ou `TEMPLATE_claude/templates/dev-*.md` (agents de stack), déployé en `*.template.md` avec un en-tete de provenance — gitignore. Chaque copie est inscrite au **registre des agents** (`project-config.json` → `agents.registry[]`, voir section dediee) |
 | **CONTEXTES PARTAGES** | `.claude/{commands,agents}/context/*.template.md` + compagnon `.claude/{commands,agents}/context/*.md` optionnel | Depuis `TEMPLATE_claude/{commands,agents}/context/*.md` — meme convention template/compagnon que les agents |
-| **PROJET** | `.claude/CLAUDE.md`, `project-config.json` (dont le registre des agents), `memory/`, compagnons `agents/dev-*.md`, specifications `agents/generic.<nom>.md`, compagnons `agents/*.md` et `context/*.md` | Trackes dans git, jamais ecrases |
+| **PROJET** | `CLAUDE.md` (racine du projet), `.claude/project-config.json` (dont le registre des agents), `memory/`, compagnons `agents/dev-*.md`, specifications `agents/generic.<nom>.md`, compagnons `agents/*.md` et `context/*.md` | Trackes dans git, jamais ecrases |
 
 ---
 
@@ -969,7 +969,7 @@ Migration → v3 terminee.
   Contextes partages deployes dans .claude/agents/context/ et .claude/commands/context/
 
   Fichiers PROJET preserves :
-    ✓ .claude/CLAUDE.md
+    ✓ CLAUDE.md (racine)
     ✓ .claude/project-config.json (hors migration ponctuelle du schema `infrastructure`, voir
       section "Migration du schema `infrastructure`" — appliquee avant cette etape si besoin)
     ✓ .claude/memory/
@@ -1825,7 +1825,7 @@ deux **sans liste de contournement**. Un depot dont les regles bloquent le flux 
 5. **Rejouer les sondes** : verdict ✓/⚠ attendu, `release.verified` enregistre (`via`). Toujours ✗ → afficher l'ecart
    restant, jamais de nouvelle ecriture sans nouvel accord.
 
-Cette correction ne concerne que le depot courant et ne s'execute qu'ici (init / synchronisation, etape d1h) ; PUBLISH PROD
+Cette correction ne concerne que le depot courant et ne s'execute qu'ici (init / synchronisation, etape d1f2) ; PUBLISH PROD
 ne modifie jamais de regle.
 
 Question (`AskUserQuestion`), apres affichage du tableau de verdict : **Mode de fusion** — `pr` (Recommande, defaut) /
@@ -1840,8 +1840,11 @@ Enregistrer (sans secret) :
 "release": { "merge_mode": "pr", "verified": { "status": "ok|failed|skipped|unknown", "via": "rules|bypass", "at": "<date ISO>", "blockers": ["<constat>"] } }
 ```
 
-Hotfix : meme regle (`commands/hotfix.md`). Cette etape est rejouee a la synchronisation (etape d1h).
+Hotfix : meme regle (`commands/hotfix.md`). Cette etape est rejouee a la synchronisation (etape d1f2).
 
+---
+
+## Etape 9 : Tests
 
 ```
 10. Quels frameworks de tests utilises-tu ? (propositions par defaut selon la stack choisie
@@ -2234,6 +2237,17 @@ Ajouter une ligne par agent de stack dans la table `## Agents Disponibles` de `C
 `| <name> | <role> | .claude/agents/<name>.template.md | milestone |` (la ligne `dev-<categorie>` du template est
 retiree quand la categorie a des instances).
 
+**Au premier init, retirer aussi les lignes `dev-*` non activees** : `CLAUDE_TEMPLATE.md` livre une ligne par categorie
+(`dev-backend`, `dev-frontend`, `dev-plugin`, `dev-firmware`) ; toute ligne `dev-*` dont le nom n'est pas au registre
+est supprimee de `CLAUDE.md` (meme regle que l'etape d5d en resynchronisation) :
+
+```bash
+for n in $(grep -oE '^\| `dev-[a-z0-9-]+`' CLAUDE.md | tr -d '|` '); do
+  jq -e --arg n "$n" '.agents.registry[]? | select(.name==$n)' .claude/project-config.json >/dev/null \
+    || sed -i "/^| \`${n}\` |/d" CLAUDE.md
+done
+```
+
 En **reconfiguration** (stack modifiee), meme procedure : un agent de stack dont la `source` change (ex.
 Node.js → Go) est redeploye avec `deploy_and_register` ; un agent de stack retire de la stack est supprime
 (`rm .claude/agents/<name>.template.md` puis `registry_del <name>`), son compagnon eventuel etant signale
@@ -2442,6 +2456,7 @@ jq -c '.infrastructure.environments[]' .claude/project-config.json | while read 
   case "$PUB_MODE" in
     promote)     PUB_SRC="TEMPLATE_claude/templates/environments/publish-promote.md" ;;
     rebuild-ci)  PUB_SRC="TEMPLATE_claude/templates/environments/publish-rebuild-ci.md" ;;
+    *) echo "  ⚠ $NAME : publish.mode '$PUB_MODE' inconnu (attendu : promote | rebuild-ci) — environnement ignore" ; continue ;;
   esac
   case "$DEP_MECH" in
     docker-compose)        DEP_SRC="TEMPLATE_claude/templates/environments/deploy-docker-compose.md" ;;
@@ -2450,6 +2465,7 @@ jq -c '.infrastructure.environments[]' .claude/project-config.json | while read 
     vps)                   DEP_SRC="TEMPLATE_claude/templates/environments/deploy-vps.md" ;;
     paas)                  DEP_SRC="TEMPLATE_claude/templates/environments/deploy-paas.md" ;;
     cloud-run)             DEP_SRC="TEMPLATE_claude/templates/environments/deploy-cloud-run.md" ;;
+    *) echo "  ⚠ $NAME : deploy.mechanism '$DEP_MECH' inconnu (attendu : docker-compose | kubernetes | helm | serverless | vps | paas | cloud-run) — environnement ignore" ; continue ;;
   esac
 
   sed -e "s|{ENV_NAME_LOWER}|${ENV_LOWER}|g" -e "s|{ENV_NAME}|${NAME}|g" \
@@ -2466,6 +2482,7 @@ jq -c '.infrastructure.environments[]' .claude/project-config.json | while read 
   case "$PUB_MODE" in
     promote)     PUB_VARS="REGISTRY_USER REGISTRY_PASSWORD" ;;
     rebuild-ci)  PUB_VARS="" ;;  # secrets geres cote CI, pas dans .env local
+    *)           PUB_VARS="" ;;
   esac
   case "$DEP_MECH" in
     docker-compose) DEP_VARS="REGISTRY_USER REGISTRY_PASSWORD SSH_KEY_PATH" ;;
@@ -2474,6 +2491,7 @@ jq -c '.infrastructure.environments[]' .claude/project-config.json | while read 
     vps)            DEP_VARS="SSH_KEY_PATH" ;;
     paas)           DEP_VARS="HEROKU_API_KEY RAILWAY_TOKEN RENDER_API_KEY" ;;
     cloud-run)      DEP_VARS="GCP_PROJECT GOOGLE_APPLICATION_CREDENTIALS" ;;
+    *)              DEP_VARS="" ;;
   esac
 
   ENV_EXAMPLE=".claude/agents/environments/${ENV_LOWER}.env.example"
@@ -2590,6 +2608,7 @@ sed \
   -e "s|{DATABASE}|$DATABASE|g" \
   -e "s|{BUILD_CMD}|$BUILD_CMD|g" \
   -e "s|{TEST_CMD}|$TEST_CMD|g" \
+  -e "s|{PLUGIN_PLATFORM}|${PLUGIN_PLATFORM}|g" \
   TEMPLATE_claude/CLAUDE_TEMPLATE.md > CLAUDE.md
 echo "✓ CLAUDE.md généré"
 
@@ -2801,7 +2820,7 @@ socle, pour que la premiere session commence directement par `/feature #<n>`.
   ne rien creer : le projet a deja une histoire, `/milestone new` reste la voie.
 - Remote GitHub configure (Etape 1, question 3) et `gh auth status` OK.
 - Aucun milestone (ouvert ou ferme) et aucun tag `v*` (local ou distant) : sinon `v0.1.0` n'est pas le premier
-  milestone, et ne serait pas posterieur a la derniere version livree (`/milestone new` Etape 2d).
+  milestone, et ne serait pas posterieur a la derniere version livree (`/milestone new` Mode NEW, Etape 2).
 - Etape d'**initialisation uniquement** : jamais executee par la reinitialisation / mise a jour d'un projet deja
   initialise (section "Reinitialisation (projet v3)").
 
@@ -3075,7 +3094,7 @@ Commandes disponibles :
 - /backlog, /marketing
 - /progression, /context-audit, /cleanup
 - /start-session, /end-session
-- /team-status
+- /team-status, /team-delete
 
 Prochaine etape : /start-session, puis /feature #<n> sur la premiere issue du milestone v0.1.0
 
@@ -3248,14 +3267,15 @@ done
 ```bash
 if jq -e '.infrastructure.environments' .claude/project-config.json >/dev/null 2>&1; then
   MISSING_ENV_FILES=()
-  jq -c '.infrastructure.environments[]' .claude/project-config.json | while read -r ENV; do
+  # Process substitution (et non `| while`) : la boucle tourne dans le shell courant, MISSING_ENV_FILES n'est pas perdu
+  while read -r ENV; do
     NAME=$(echo "$ENV" | jq -r '.name')
     ENV_LOWER=$(echo "$NAME" | tr '[:upper:] _' '[:lower:]--')
     for TASK in publish deploy; do
       f=".claude/agents/environments/${TASK}.${ENV_LOWER}.template.md"
       [[ -f "$f" ]] || MISSING_ENV_FILES+=("$TASK.$ENV_LOWER")
     done
-  done
+  done < <(jq -c '.infrastructure.environments[]' .claude/project-config.json)
 fi
 ```
 
@@ -3345,7 +3365,7 @@ valide (<statut>)`), puis a l'etape d5 AskUserQuestion : Collecter et valider ma
 rejouer l'Etape 8b pour ces seuls environnements, avec le role `infra`) / Plus tard (l'ecart reste affiche
 a chaque sync et `/deploy <env>` refusera de partir tant que l'acces n'est pas valide).
 
-#### Etape d1h — Fusion vers `main` (`release.merge_mode`)
+#### Etape d1f2 — Fusion vers `main` (`release.merge_mode`)
 
 Un projet initialise avant l'Etape 8c n'a pas de cle `release` : `merge_mode` vaut implicitement `pr`, **non verifie**.
 Lecture seule ici : `jq -r '.release // "absent"' .claude/project-config.json`. Cle absente, ou `verified.status` autre
@@ -3587,7 +3607,9 @@ BACKEND_TECH="$BACKEND_LANG"
 FRONTEND_TECH="${FRONTEND_FW:-$FRONTEND_LANG}"
 
 # Toujours attendus, independants de la stack
-EXPECTED_TEAMMATES=(planner test-writer code-reviewer qa doc-updater deployer security infra)
+# `pr-reviewer` est volontairement absent : agent ponctuel, hors table « Agents Disponibles » (spawne a la demande du
+# teamleader) — il n'a donc pas de ligne attendue et n'est ni NOUVEAU ni RELIQUAT.
+EXPECTED_TEAMMATES=(planner test-writer code-reviewer qa doc-updater deployer security infra marketing)
 # Agents de stack : ceux inscrits au registre (dev-backend, dev-frontend, dev-firmware, dev-plugin...)
 while read -r n; do [[ -n "$n" ]] && EXPECTED_TEAMMATES+=("$n"); done < <(jq -r '.agents.registry[]? | select(.source | startswith("templates/")) | .name' .claude/project-config.json)
 # Instances d'agents generiques declarees dans project-config.json (ligne attendue :
@@ -3716,7 +3738,7 @@ Code pour les recharger ».
 
 **Etape systematique — Appliquer les placeholders sur TOUS les fichiers deployes :**
 
-Scanner l'integralite de `.claude/commands/*.md`, `.claude/commands/context/*.template.md`, `.claude/agents/*.template.md` et `.claude/agents/context/*.template.md` et appliquer
+Scanner l'integralite de `.claude/commands/*.md`, `.claude/commands/context/*.template.md`, `.claude/agents/*.template.md`, `.claude/agents/context/*.template.md` et `.claude/agents/environments/*.template.md` (ex. `{VERSION_FILE}` ; leurs fichiers ne sont par ailleurs jamais resynchronises ici, cf. etape d1d — seuls les placeholders y sont appliques) et appliquer
 la procedure "Application des placeholders" (section 4 ci-dessus) sur tous les fichiers,
 en lisant les valeurs depuis `.claude/project-config.json` existant. Les compagnons `context/*.md`
 et `agents/*.md` ne sont pas scannés — ce sont des fichiers projet sans `{VAR}` a substituer.

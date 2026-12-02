@@ -110,8 +110,9 @@ une Issue »). Constat decouvert en cours de route (`[NOM] ISSUE REQUISE`) — l
    - **bloquant** → issue dans le **milestone en cours**, lot choisi par le teamleader (`LOT-n.m` si le plan est
      decoupe), label `PRET` ; le lot concerne reste bloque jusqu'a sa resolution ;
    - **non bloquant** → milestone recommande selon 2.3 (suivant, en general), label `PLANNING`.
-4. **Ordonne a `deployer`** la creation (`gh issue create --milestone "<TITLE>"`, jamais orpheline, labels de 2.3) puis
-   transmet le numero au teammate. Le nombre d'issues creees ainsi figure au rapport du lot / GATE.
+4. **Ordonne a `deployer`** (`Issue : creer ...`) la creation (`gh issue create --milestone "<TITLE>"`, jamais orpheline,
+   labels de 2.3) ; `deployer` repond `ISSUE DONE : #N <url>` (message de service, sans `Verdict`/`Conformite`), puis le
+   teamleader transmet le numero au teammate. Le nombre d'issues creees ainsi figure au rapport du lot / GATE.
 
 ### 2.4 Modifier une issue
 

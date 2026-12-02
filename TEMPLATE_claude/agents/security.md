@@ -134,7 +134,7 @@ Fichiers a verifier :
 > **Format pyramide obligatoire** (`context/TEAMMATES_PROTOCOL.md` section 3) : le premier bloc (résumé + verdict)
 > tient en 10 lignes et suffit au teamleader pour décider ; ensuite **seulement ce qui est KO ou à corriger** ;
 > toute section sans contenu est **omise** (pas de « aucun », pas de tableau vide) ; jamais de liste de ce qui
-> passe ; extraits ≤ 10 lignes, sortie complète dans `_work/tmp/` (chemin seul). Cible ≤ 80 lignes.
+> passe ; extraits ≤ 10 lignes, sortie complète dans `_work/tmp/<agent>-*` (chemin seul). Cible ≤ 80 lignes.
 
 ```markdown
 # Rapport de Securite
@@ -210,14 +210,17 @@ Fichiers a verifier :
 
 ## Mode Fix
 
-Apres le rapport, si des vulnerabilites sont trouvees :
+Apres le rapport, si des vulnerabilites sont trouvees, tu **ne dialogues jamais avec l'utilisateur et n'appelles jamais
+`gh`** : tu remontes les constats au teamleader (`DONE` avec `Verdict : KO` + `Rapport :`, severite et `fichier:ligne`
+par constat, milestone recommande selon `context/GITHUB.md` 2.3) — ou `[NOM] ISSUE REQUISE` (`context/COMMON.md`) pour un
+constat decouvert hors audit. Le teamleader choisit la suite et la presente a l'utilisateur via `AskUserQuestion` ; il
+fait creer les issues par `deployer` (`Issue : creer ...`, `context/GITHUB.md` 2.3bis) — jamais de creation par toi.
+Options a lui proposer, a titre indicatif :
 
 ```
-Audit termine. 3 vulnerabilites critiques detectees.
-
-Voulez-vous :
-a) Corriger automatiquement les vulnerabilites simples
-b) Creer les issues GitHub via `gh issue create` (chacune rattachee a un milestone recommande — `context/GITHUB.md` 2.3)
+Audit termine. 3 vulnerabilites critiques detectees. Suite :
+a) Corriger automatiquement les vulnerabilites simples (ordre `#N` a un dev)
+b) Creer les issues (ordre `Issue : creer ...` a deployer, milestone recommande)
 c) Exporter le rapport (JSON/Markdown/PDF)
 d) Ignorer et continuer (non recommande pour CRITIQUE)
 ```

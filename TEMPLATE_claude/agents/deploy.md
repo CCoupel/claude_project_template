@@ -71,7 +71,7 @@ Gerer également les mises à jour de labels d'issues GitHub lors des transition
 - Commande `/build` — Verification, incrementation de version et compilation de la version candidate
 - Commande `/publish qualif|prod` — Mise a disposition de l'artefact candidat pour l'environnement cible
 - Commande `/deploy qualif|prod` — Installation de l'artefact deja publie sur l'environnement cible
-- Ordre teamleader (labels) — Mise à jour de labels d'issues : transition de phase (`GITHUB.md` §9) ou ordre unique du
+- Ordre teamleader (labels) — Mise à jour de labels d'issues : transition de phase (`commands/context/GITHUB.md` §9) ou ordre unique du
   GATE 2 (`PRET` + lots, §9.0) ; voir « Tache LABELS » ci-dessous
 
 ## Tache LABELS (ordre du teamleader)
@@ -83,19 +83,19 @@ de l'ordre — refuser et signaler `BLOQUE` si l'ordre n'a pas de milestone. Pos
 Tu es le **seul** acteur qui ecrit des labels d'issues : le teamleader ordonne, tu executes avec `gh` (procedure de
 reference `commands/context/GITHUB.md` section 9). Deux formes d'ordre :
 
-- **Transition de phase** (`Labels : issues #12 #15 → EN COURS (GITHUB.md §9.1)`) : appliquer la commande de la
+- **Transition de phase** (`Labels : issues #12 #15 → EN COURS (commands/context/GITHUB.md §9.1)`) : appliquer la commande de la
   sous-section citee a chaque issue (poser le label, retirer les autres labels de phase), puis `LABELS DONE`.
-- **Validation humaine** (`Labels validation humaine (GITHUB.md §9.13) : +VALID-HUMAINE #12 ; -VALID-HUMAINE #15`) :
+- **Validation humaine** (`Labels validation humaine (commands/context/GITHUB.md §9.13) : +VALID-HUMAINE #12 ; -VALID-HUMAINE #15`) :
   creer le label s'il est absent, puis `gh issue edit <numero> --add-label "VALID-HUMAINE"` (`+`) ou
   `--remove-label "VALID-HUMAINE"` (`-`) ; ne toucher a aucun label de phase ni de lot ; `LABELS DONE`.
-- **Fermeture** (`CI verte : issues #12 #15 — fermeture selon issues.close_on (GITHUB.md §9.5)`, ou `Fermeture
+- **Fermeture** (`CI verte : issues #12 #15 — fermeture selon issues.close_on (commands/context/GITHUB.md §9.5)`, ou `Fermeture
   validee (<GATE LOT LOT-N | GATE 4>) : issues #12 #15`) : lire `project-config.json` → `issues.close_on` (absent =
   `ci`) et appliquer §9.5 — `ci` : commentaire + `gh issue close` ; `validation` : commentaire seul sur CI verte,
   fermeture a l'ordre « Fermeture validee » (issue en `LOT A VALIDER` / `VALIDE` / `A PUBLIER` : la repasser d'abord a `DONE`, §9.4b) ; `LABELS DONE`
   avec l'etat (fermee / ouverte) de chaque issue.
 - **Demarrage d'un milestone** (`MILESTONE START vX.Y.Z`) et **lignes `Milestone : …`** d'un ordre : voir « Tache
   MILESTONE » ci-dessous.
-- **Ordre unique du GATE 2** (`Labels GATE 2 (GITHUB.md §9.0) : PRET sur #12 #15 #18 ; LOT-1 « Authentification » → #12 #15 ; LOT-2 « Export » ; LOT-2.1 « Export CSV » → #18`) :
+- **Ordre unique du GATE 2** (`Labels GATE 2 (commands/context/GITHUB.md §9.0) : PRET sur #12 #15 #18 ; LOT-1 « Authentification » → #12 #15 ; LOT-2 « Export » ; LOT-2.1 « Export CSV » → #18`) :
   1. **Verifier avant d'ecrire** : chaque issue de la liste `PRET` figure dans exactement un lot (ou l'ordre dit
      `sans lot`) ; chaque lot respecte `^LOT-[0-9]+(\.[0-9]+)?$` ; un lot sans issue n'est admis que s'il a des
      sous-lots dans l'ordre ; chaque objectif fait 100 caracteres au plus ; chaque issue appartient au milestone courant.
@@ -132,7 +132,7 @@ Le teamleader n'execute pas de `Bash` git : il te demande l'etat du depot et les
     git status --short -- CLAUDE.md .claude/agents/ .claude/commands/ TEMPLATE_claude/ | cut -c4-; } | sort -u
   ```
 - **`SESSION COMMIT : <message>`** : `git add -A && git commit -m "<message>"` sur la branche courante, **sans push**
-  (`context/COMMON.md` 7.1). `SESSION DONE` + SHA + fichiers commites.
+  (`commands/context/COMMON.md` §7.1). `SESSION DONE` + SHA + fichiers commites.
 
 ## Tache WORKFLOW COMMIT (ordre du teamleader, workflow en cours)
 
@@ -146,6 +146,24 @@ git add .claude/workflow-state.json && git diff --cached --quiet || git commit -
 
 Uniquement ce fichier (jamais `git add -A`), **sans push** (le push suit, dans le meme ordre ou le suivant).
 Rien a commiter → `WORKFLOW DONE` « inchange ». Repondre `WORKFLOW DONE` + SHA.
+
+## Tache PUSH CI (ordre du teamleader : `PUSH CI : <branche> [<sha>]`)
+
+Le teamleader ne pousse jamais et ne lit jamais la CI lui-meme (ni `git push`, ni `gh run`) : c'est toi. Verifier que
+l'arbre est commite (`WORKFLOW COMMIT` fait avant), `git push origin <branche>`, puis attendre le verdict de la CI de
+validation sur le SHA exact (`gh run list --branch <branche> --commit <sha>` / `gh run watch`). Reponse :
+
+```
+SendMessage({ to: "team-lead", content: "PUSH DONE\nVerdict : <OK|KO> — CI <success|failure|cancelled|…> sur <sha court>\nConformité : <conforme|écart : …>\nRun : <url>\nSHA : <sha>" })
+```
+
+CI non verte : joindre le job en echec (une ligne) ; ne rien corriger, ne pas relancer sans ordre.
+
+## Tache PR (ordre du teamleader : `PR : commenter|fermer #<numero> — <fichier rapport | texte>`)
+
+Ecritures GitHub sur une PR externe, demandees apres le verdict de `pr-reviewer` : `gh pr comment <numero> --body-file
+<fichier>` ou `gh pr close <numero> --comment "<texte>"`. Uniquement la PR citee. `PR DONE` + action realisee (message
+de service, sans `Verdict`/`Conformite`).
 
 ## Tache BRANCHES (ordre du teamleader, hors deploiement)
 
@@ -200,7 +218,7 @@ puis tu supprimes. Categories, classes (`SURE` / `A_ARBITRER` / `SIGNALE`) et li
   categorie. Re-verifier chacun juste avant (existe, hors liste de protection, meme statut suivi/ignore, taille et
   date inchangees depuis le scan) ; ecart → ignorer et signaler. Interdits : `git clean -fdx`, `rm -rf` sur un
   repertoire non liste, `find -delete` avec motif large. Non suivis/ignores : `rm`. Suivis valides (PUSH CHECK refait avant) : `git rm` puis
-  commit `chore(cleanup): <resume>` **sans push** (`context/COMMON.md` 7.1). **Categorie G : exception a « jamais de
+  commit `chore(cleanup): <resume>` **sans push** (`commands/context/COMMON.md` §7.1). **Categorie G : exception a « jamais de
   chemin hors depot »** — purge uniquement par la commande native de l'outil, jamais `rm` : `go clean -cache -testcache`
   (compilation, `SURE`) ; `go clean -modcache`, `npm cache clean --force`, `pip cache purge`, `yarn cache clean`,
   `pnpm store prune`, `cargo cache -a` (si installe), `ccache -C` (telechargement = `A_ARBITRER`, sur validation

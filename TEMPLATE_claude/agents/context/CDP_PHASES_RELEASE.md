@@ -91,7 +91,7 @@ elles sont traitees **ici**, des leur arrivee en Phase 5 ; GATE 4e (initialisati
 
 > **Milestone avec lots** : la Phase 5 s'exécute **pour chaque lot** (BUILD, PUBLISH QUALIF, DEPLOY QUALIF, NR et
 > DOC selon les règles ci-dessous), puis le **GATE LOT** (question et options : tableau des points de validation de
-> `cdp.md` ; déroulement : `GITHUB.md` §9.5b) remplace le GATE 4 intermédiaire (sauf lot sans issue `VALID-HUMAINE` : lot auto-validé, pas de GATE LOT — règle « Validation humaine ou automatique » de `cdp.md`). Juste avant la question du GATE LOT, ordre à `deployer` : issues du lot → `LOT A VALIDER` + `Milestone : LOT-N → ⏸ a valider ; Milestone : milestone → ⏸ LOT-N a valider` (`GITHUB.md` §9.4b) ; issues validées → `VALIDE`, puis (toutes les issues du lot `VALIDE`) `WORKFLOW COMMIT` (`workflow-state.json` tracké, `deploy.md`) et push, `DONE` à la CI verte ; refusé → issues concernées Cas A / Cas B, autres → `VALIDE` (pas de push partiel, le lot reste le lot courant ; nouveau GATE LOT limité aux issues revenues, issue `VALIDE` repassée `LOT A VALIDER` si risque de régression — `cdp.md`, `GITHUB.md` §9.5b). Le GATE 4 (PROD) n'a lieu qu'une
+> `cdp.md` ; déroulement : `commands/context/GITHUB.md` §9.5b) remplace le GATE 4 intermédiaire (sauf lot sans issue `VALID-HUMAINE` : lot auto-validé, pas de GATE LOT — règle « Validation humaine ou automatique » de `cdp.md`). Juste avant la question du GATE LOT, ordre à `deployer` : issues du lot → `LOT A VALIDER` + `Milestone : LOT-N → ⏸ a valider ; Milestone : milestone → ⏸ LOT-N a valider` (`commands/context/GITHUB.md` §9.4b) ; issues validées → `VALIDE`, puis (toutes les issues du lot `VALIDE`) `WORKFLOW COMMIT` (`workflow-state.json` tracké, `deploy.md`) et push, `DONE` à la CI verte ; refusé → issues concernées Cas A / Cas B, autres → `VALIDE` (pas de push partiel, le lot reste le lot courant ; nouveau GATE LOT limité aux issues revenues, issue `VALIDE` repassée `LOT A VALIDER` si risque de régression — `cdp.md`, `commands/context/GITHUB.md` §9.5b). Le GATE 4 (PROD) n'a lieu qu'une
 > fois : après le dernier lot, ou sur la publication anticipée. Au dernier lot, le GATE LOT est la question Q1 de la
 > sequence finale (`cdp.md`, « Validation finale du milestone ») ; valide, il couvre la QUALIF entiere et gele le
 > code — le GATE 4 qui suit (Q2) ne rouvre pas les scenarios deja testes. Refus du lot : Cas A / Cas B ci-dessous, sans
@@ -150,7 +150,7 @@ nouvelle Phase 5. `NR VALIDATED` en mode `build` : l'envoyer au deployer pour le
 ```
 
 Avant la question : commander le plan de test HTML au `test-writer` (`PLAN DE TEST`) puis l'ouvrir dans Chrome — le HTML seul, jamais les procedures `.md` (regle « GATE de validation par tests » de `cdp.md`).
-Ordre a `deployer`, `LABELS DONE` attendu avant la question : `Milestone : milestone → ⏸ a publier` ; `issues.close_on` = `validation` : en plus, issues `DONE` encore ouvertes du milestone → `A PUBLIER` (`GITHUB.md` §9.4b).
+Ordre a `deployer`, `LABELS DONE` attendu avant la question : `Milestone : milestone → ⏸ a publier` ; `issues.close_on` = `validation` : en plus, issues `DONE` encore ouvertes du milestone → `A PUBLIER` (`commands/context/GITHUB.md` §9.4b).
 Apres ce resume (texte informatif), poser **via `AskUserQuestion`** (Q2) : « Le milestone v[X.Y.Z] est-il valide ? » —
 Oui, valider le milestone (Recommandé) : tout est fige, PROD = zero modification (apres la maquette) / Non, ecart constate :
 retour DEV, l'utilisateur decrit l'ecart (champ « Autre »). La commande `/deploy prod` reste un equivalent de « Oui »
@@ -167,7 +167,7 @@ Selon la reponse utilisateur :
   format) et poser « La maquette marketing est-elle validee ? » ; `mockup_ok = true` a « Oui » (« Non » : corrections par
   `marketing` seulement, Q3 reposee, aucun degel du code). Puis :
   > Les issues sont **deja fermees** (CI verte, Phase 4 ; avec lots : CI verte apres chaque GATE LOT) — aucun changement sur elles.
-  > Exception `issues.close_on` = `validation` (`GITHUB.md` §9.5) : ce « Oui » est la validation utilisateur — ordre a
+  > Exception `issues.close_on` = `validation` (`commands/context/GITHUB.md` §9.5) : ce « Oui » est la validation utilisateur — ordre a
   > `deployer` de repasser a `DONE` puis fermer les issues `A PUBLIER` encore ouvertes du milestone **avant** la Phase 6. La validation du milestone
   > releve de l'utilisateur : verifier le milestone (100 % des issues fermees)
   **RETEX — dernier commit avant la PROD** (une fois par milestone ; jamais sur un refus). Le teamleader ecrit
