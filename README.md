@@ -243,7 +243,7 @@ TEMPLATE_claude/                 # Tous les composants livrés aux projets cible
 ├── .template-source.json        # Référence GitHub (repo + commit du dernier fetch)
 ├── gitignore-for-projects       # Copié en .gitignore par /init-project
 │
-├── mods/                        # Mods Claude Code, déployés dans .claude/skills/<mod>/
+├── mods/                        # Mods Claude Code, déployés dans .claude/skills/<mod>/ (installation ET synchronisation : option d, étape d5 — remplacés en entier, listés au rapport d4 ; redémarrer la session pour les recharger)
 │   └── milestone-panel/         # Panneau latéral : consommation du compte Claude + arbre des lots du milestone en cours (sinon milestones + PR ouvertes)
 │
 ├── commands/                    # Commandes slash
