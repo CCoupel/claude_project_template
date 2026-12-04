@@ -276,6 +276,10 @@ QA (avant : NR du composant) → DEV (arbre exec) → [REVIEW ∥ QA apres : NR 
 SendMessage({ to: "security", content: "Audit [scope] complet. Retourne rapport + score." })
 ```
 
+**Audit automatique du milestone** : a la derniere unite de developpement (Phase 3, `context/CDP_PHASES_REVIEW_QA.md`),
+`security` audite le milestone entier (`Scope : all`) avec REVIEW et QA — faille CRITIQUE (`Verdict : KO`) = bloquant, retour
+DEV sur une issue du milestone en cours ; reserves (`OK AVEC RÉSERVES`) = issues decrites dans le milestone suivant.
+
 ### PR externe
 
 ```
