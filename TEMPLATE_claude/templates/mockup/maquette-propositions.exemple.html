@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!--
+mockup:
+  composant: admin_nav_bar
+  feature: compaction
+  version: 11.0.1
+  type: ui
+  issue: "#123"
+  id: "M1"
+  propositions: ["A — Barre latérale", "B — Menu compact", "C — Barre haute"]
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Zone de commentaires AU-DESSUS des onglets ; premier onglet = proposition recommandée par le planner, suffixe « (Recommandé) ».
+     Modèle de brouillon de maquette (GATE 2) : à copier et remplir, pas à réécrire. Garder tel quel : la barre d'onglets
+     avec case « Retenir », la zone de commentaire, window.__mockupReport() (lu par le teamleader) et le bouton « Copier le retour ». -->
+<title>M1 · admin_nav_bar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A8%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--type:#2f6fed;--fg:#1c2330;--bg:#fff;--soft:#f4f6fa;--line:#d9dee8;--ok:#1e8e4e}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--soft);border-top:6px solid var(--type)}
+header,main,.fb{max-width:1100px;margin:0 auto;padding:0 20px}
+h1{font-size:1.3rem;margin:16px 0 2px}.sub{color:#5b6677;margin:0 0 12px;font-size:.9rem}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0}
+.tab{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#e6eaf2;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-weight:600}
+.tab.act{background:var(--bg)}
+.tab.pick{outline:2px solid var(--ok)}
+.tab label{display:flex;align-items:center;gap:4px;font-weight:400;font-size:.8rem;color:#3d4757;cursor:pointer}
+.tab input{accent-color:var(--ok);width:16px;height:16px;margin:0}
+.panel{display:none;background:var(--bg);border:1px solid var(--line);border-radius:0 8px 8px 8px;padding:16px}
+.panel.act{display:block}
+.parti{margin:0 0 12px;color:#3d4757;font-size:.9rem}
+.fb{margin:0 auto 4px}
+.fb label.t{display:block;font-weight:600;margin-bottom:4px}
+.fb textarea{width:100%;min-height:90px;resize:vertical;font:inherit;font-size:.9rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+.bar{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.bar button{font:inherit;font-size:.85rem;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}
+#sel{font-size:.85rem;color:#3d4757}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1c2330;color:#fff;padding:8px 14px;border-radius:6px;opacity:0;transition:.2s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>M1 · admin_nav_bar — compaction <span style="font-weight:400;color:#5b6677">(vX.Y.Z · maquette à valider)</span></h1>
+  <p class="sub">Parcourir les onglets, cocher « Retenir » sur la proposition choisie (une seule), ajouter un commentaire (ajustement, contrainte, réserve), puis répondre à la question dans le chat. Le choix et le commentaire sont relus dans cette page.</p>
+</header>
+<div class="fb">
+  <label class="t" for="c-m">Commentaires sur la maquette</label>
+  <textarea id="c-m" placeholder="Ajustements (ex. « B avec l'en-tête de A »), contraintes à retenir (couleurs, tailles…), réserves, motif de refus…"></textarea>
+  <div class="bar"><span id="sel">Aucune proposition retenue</span><button type="button" id="copy">Copier le retour</button></div>
+</div>
+<main>
+  <div class="tabs" role="tablist">
+    <div class="tab act" data-p="A" role="tab"><span>A — Barre latérale (Recommandé)</span><label><input type="checkbox" data-pick="A"> Retenir</label></div>
+    <div class="tab" data-p="B" role="tab"><span>B — Menu compact</span><label><input type="checkbox" data-pick="B"> Retenir</label></div>
+    <div class="tab" data-p="C" role="tab"><span>C — Barre haute</span><label><input type="checkbox" data-pick="C"> Retenir</label></div>
+  </div>
+  <section class="panel act" data-proposition="A"><p class="parti"><b>Parti pris :</b> navigation toujours visible. + accès direct, − occupe de la largeur.</p><!-- composant ENTIER, proposition A --></section>
+  <section class="panel" data-proposition="B"><p class="parti"><b>Parti pris :</b> menu replié en icônes. + gain de place, − découvrabilité moindre.</p><!-- composant ENTIER, proposition B --></section>
+  <section class="panel" data-proposition="C"><p class="parti"><b>Parti pris :</b> barre horizontale en haut. + largeur libre, − peu d'entrées visibles.</p><!-- composant ENTIER, proposition C --></section>
+</main>
+<div id="toast"></div>
+<script>
+(function(){
+  var NL=String.fromCharCode(10),tabs=[].slice.call(document.querySelectorAll('.tab')),
+      panels=[].slice.call(document.querySelectorAll('.panel')),
+      boxes=[].slice.call(document.querySelectorAll('input[data-pick]')),cm=document.getElementById('c-m');
+  function show(p){tabs.forEach(function(t){t.classList.toggle('act',t.dataset.p===p)});panels.forEach(function(s){s.classList.toggle('act',s.dataset.proposition===p)})}
+  function picked(){var b=boxes.filter(function(x){return x.checked})[0];return b?b.dataset.pick:''}
+  function title(p){var t=document.querySelector('.tab[data-p="'+p+'"] span');return t?t.textContent:p}
+  function paint(){var p=picked();tabs.forEach(function(t){t.classList.toggle('pick',t.dataset.p===p)});
+    document.getElementById('sel').textContent=p?'Retenue : '+title(p):'Aucune proposition retenue'}
+  tabs.forEach(function(t){t.addEventListener('click',function(e){if(e.target.tagName==='INPUT'||e.target.tagName==='LABEL')return;show(t.dataset.p)})});
+  boxes.forEach(function(b){b.addEventListener('change',function(){if(b.checked)boxes.forEach(function(o){if(o!==b)o.checked=false});paint()})});
+  function report(){var p=picked(),c=cm.value.trim(),L=['# Retour maquette M1 — admin_nav_bar (compaction)','',
+    '**Proposition retenue** : '+(p?title(p):'AUCUNE (aucune case cochée)'),''];
+    L.push('## Commentaires','');if(c){c.split(NL).forEach(function(x){L.push('> '+x)})}else{L.push('(aucun)')}
+    return L.join(NL)}
+  window.__mockupReport=report; /* lu par le teamleader via javascript_tool — ne pas retirer */
+  function toast(m){var t=document.getElementById('toast');t.textContent=m;t.className='show';setTimeout(function(){t.className=''},1800)}
+  document.getElementById('copy').addEventListener('click',function(){
+    var txt=report();
+    function fb(){var a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Retour copié')}catch(e){toast('Copie impossible')}a.remove()}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('Retour copié')},fb)}else fb();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
