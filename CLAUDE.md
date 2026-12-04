@@ -59,6 +59,7 @@ TEMPLATE_claude/             # Racine de tous les composants template
     ├── environments/         # Templates publish/deploy par mecanisme (promote, rebuild-ci,
     │                         # docker-compose, kubernetes-helm, serverless, vps, paas, cloud-run)
     ├── test-plan/plan-de-test.exemple.html  # modèle du plan de test HTML des GATE LOT / GATE 4
+    ├── mockup/maquette-propositions.exemple.html  # modèle du brouillon de maquette à onglets (case « Retenir » + commentaires) du GATE 2
     ├── launcher/env-yaml.md  # stack → .claude-launcher/env-template.yaml (conteneur Claude-Launcher NG2 ≥ v5.5.0)
     ├── launcher/gitconfig    # modèle de PRIVATE/gitconfig (git → gh)
     ├── rulesets/             # rulesets GitHub de référence (release-main.json, release-tags.json) — /init-project Étape 8c

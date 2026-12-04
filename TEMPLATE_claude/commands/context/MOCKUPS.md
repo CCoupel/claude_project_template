@@ -66,6 +66,13 @@ Le favicon est décodé en navigateur ; son affichage dans la barre d'onglets n'
 - Chaque panneau est un bloc autonome `<section data-proposition="A">…</section>`, sans dépendance aux autres panneaux.
 - **Une seule proposition** n'est admise que s'il n'existe aucune alternative crédible (détail imposé par une
   maquette active, contrainte de `DECISIONS.md` qui fige le choix) — justifié en une ligne dans le plan, sans onglets.
+- **Retour dans la page** (brouillon HTML à onglets) : chaque onglet porte une **case à cocher « Retenir »** (une seule
+  cochée à la fois) et la page une **zone de commentaires** (ajustements, contraintes, réserves, motif de refus), comme le
+  plan de test. La page expose `window.__mockupReport()` (rapport Markdown : proposition cochée + commentaires), lu par
+  le teamleader via `javascript_tool` **après** la réponse de l'utilisateur (`CDP_PHASES_PLAN_DEV.md`, « Maquette au
+  GATE 2 »), et un bouton « Copier le retour » (repli : coller le retour dans le chat). Modèle à copier et remplir, sans
+  le réécrire : `templates/mockup/maquette-propositions.exemple.html`. Contrainte connue : page servie en `sandbox`
+  sans `allow-same-origin` — la saisie n'est pas conservée à un rechargement, ne pas recharger l'onglet pendant la question.
 - Brouillon à onglets : `<composant>__<feature>.propositions.html`. La maquette validée (14.4) ne contient que la
   proposition retenue, **sans onglets**, sous le nom définitif `<composant>__<feature>.html`.
 - Une maquette `.md` (exception ci-dessus) présente ses propositions en sections `## Proposition A — <titre>`.
@@ -104,7 +111,7 @@ mockup:
 ### 14.4 Cycle de vie et immuabilité
 
 1. **Brouillon** : produit par le planner dans `_work/mockup/` (non commité), avec ses 2 à 3 propositions en onglets (14.3).
-2. **Choix** (GATE 2) : le CDP ouvre le brouillon dans Chrome (14.9) et fait choisir une proposition à l'utilisateur — **une question par maquette** (identifiant `M<n>`, par lots de 4 questions max par `AskUserQuestion`), distincte de la validation du plan (« Oui, valider » le plan ne choisit aucune proposition). Le planner produit alors la **version retenue** (proposition choisie seule, sans onglets, en-tête `proposition_retenue`) — les propositions écartées ne sont pas conservées, mais **aucun brouillon de `_work/mockup/` n'est supprimé avant le commit de l'étape 3** ; une raison de rejet exprimée par l'utilisateur devient une contrainte de `DECISIONS.md` (14.5).
+2. **Choix** (GATE 2) : le CDP ouvre le brouillon dans Chrome (14.9) et fait choisir une proposition à l'utilisateur (case « Retenir » et commentaires saisis dans la page, relus après la réponse) — **une question par maquette** (identifiant `M<n>`, par lots de 4 questions max par `AskUserQuestion`), distincte de la validation du plan (« Oui, valider » le plan ne choisit aucune proposition). Le planner produit alors la **version retenue** (proposition choisie seule, sans onglets, en-tête `proposition_retenue`) — les propositions écartées ne sont pas conservées, mais **aucun brouillon de `_work/mockup/` n'est supprimé avant le commit de l'étape 3** ; une raison de rejet exprimée par l'utilisateur devient une contrainte de `DECISIONS.md` (14.5).
 3. **Validation** (GATE 2) : après accord explicite de l'utilisateur, le CDP copie la version retenue à son emplacement définitif, la commite sur la branche du milestone et met à jour `INDEX.md`.
 4. **Immuable** : une maquette validée n'est **jamais modifiée**. Une évolution ultérieure crée une nouvelle maquette (dans le milestone courant) qui référence les précédentes via `complete` ou `remplace`.
 5. **Obsolescence** : quand une maquette en `remplace` une autre, le CDP déplace l'ancienne de la table « Actives » vers la table « Obsolètes » de `INDEX.md`, avec la référence de la remplaçante. Le fichier reste dans git.
