@@ -440,8 +440,9 @@ de conception, ecart de perimetre, choix entre deux approches. Le teamleader les
 >      validation. Toute exception (ex. 6 petites issues du meme composant) est justifiee en une ligne dans le plan. Ce
 >      critere ne prime pas sur l'autonomie (1) : une dependance reste dans le meme lot, quitte a depasser le repere.
 > - **Sous-lots (optionnel)** : un lot peut se decouper en sous-lots `LOT-<n>.<m>` (`LOT-2.1`, `LOT-2.2`…, `m` continu
->   a partir de 1). **Un sous-lot regroupe des issues independantes les unes des autres, toutes necessaires pour
->   fournir le lot** : le lot n'est livrable qu'une fois tous ses sous-lots termines. **Le sous-lot est une unite de developpement** (DEV → REVIEW → QA), traitee dans l'ordre numerique
+>   a partir de 1). **Un sous-lot regroupe des issues independantes les unes des autres, traitables en parallele
+>   (arbre d'execution), toutes necessaires pour fournir le lot** ; **les sous-lots, eux, sont sequentiels** (un sous-lot peut
+>   dependre du precedent). Le lot n'est livrable qu'une fois tous ses sous-lots termines. **Le sous-lot est une unite de developpement** (DEV → REVIEW → QA), traitee dans l'ordre numerique
 >   (`2.1` < `2.2` < `3`) : les sous-lots s'enchainent **sans validation utilisateur**, chacun demarrant quand le
 >   precedent est valide par la QA. **Le lot parent est l'unite de livraison** : apres son dernier sous-lot, QUALIF,
 >   GATE LOT (validation utilisateur seulement si une issue d'un de ses sous-lots porte `VALID-HUMAINE`), push, CI,
