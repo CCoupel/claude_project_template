@@ -70,7 +70,7 @@ Le favicon est décodé en navigateur ; son affichage dans la barre d'onglets n'
   cochée à la fois) et la page une **zone de commentaires placée au-dessus des onglets** (ajustements, contraintes, réserves, motif de refus), comme le
   plan de test. La page expose `window.__mockupReport()` (rapport Markdown : proposition cochée + commentaires), lu par
   le teamleader via `javascript_tool` **après** la réponse de l'utilisateur (`CDP_PHASES_PLAN_DEV.md`, « Maquette au
-  GATE 2 »), et un bouton « Copier le retour » (repli : coller le retour dans le chat). Modèle à copier et remplir, sans
+  GATE 2 »), et un bouton « Copier le rapport » (comme le plan de test) : si le CDP ne peut plus lire la page, il ne décide rien et demande à l'utilisateur de copier ce rapport et de le coller dans le chat (`agents/cdp.md`, « Lecture impossible »). Modèle à copier et remplir, sans
   le réécrire : `templates/mockup/maquette-propositions.exemple.html`. Contrainte connue : page servie en `sandbox`
   sans `allow-same-origin` — la saisie n'est pas conservée à un rechargement, ne pas recharger l'onglet pendant la question.
 - **Proposition recommandée** : le planner la place en **premier onglet** (lettre `A`), titre suffixé « (Recommandé) » ; ses autres propositions suivent. Une maquette sans recommandation du planner : aucun suffixe.

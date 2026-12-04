@@ -451,8 +451,16 @@ le CDP ne lit pas l'onglet pour préparer la question. Options de Q1 (fixes, ind
 `window.__planTestReport()` (renvoie le rapport Markdown complet : OK / KO / N/T / pas fait + commentaires) — pas `get_page_text`/`read_page`, qui
 ne rendent pas l'état des boutons ni le texte des zones de commentaire ; fonction absente (plan ancien) : lire le DOM
 (`tr.sc` → bouton `.rs button[class^=on-]`, `textarea[data-c]`) ;
-repli : rapport collé dans « Autre » ou dans le message suivant ; page illisible → demander à l'utilisateur de coller
-« Copier le rapport »). **Tout OK** → lot validé, sans seconde question ; **au moins un KO** → seconde `AskUserQuestion` :
+repli : rapport collé dans « Autre » ou dans le message suivant ; lecture impossible → règle « Lecture impossible » ci-dessous).
+**Lecture impossible → aucune décision, rapport demandé** (plan de test **et** maquette `M<n>`, `CDP_PHASES_PLAN_DEV.md`) : si, après la
+réponse de l'utilisateur, le CDP ne peut pas relire la page (onglet fermé ou perdu, navigateur déconnecté ou autre navigateur,
+`javascript_tool` en erreur, `__planTestReport` / `__mockupReport` absente, résultat vide ou incohérent), il **ne prend aucune
+décision** : ni validation, ni refus, ni choix de proposition, ni choix par défaut ou « Recommandé », et n'envoie aucun ordre qui en
+découle (`MAQUETTE RETENUE`, gel du lot, correction, labels). Il **ne recharge pas et ne renavigue pas l'onglet** pour réessayer (la page
+est servie en `sandbox` : la saisie serait perdue). Il demande alors **explicitement, en texte et dans la question suivante** :
+« Je ne peux plus lire <le plan de test | la maquette M<n>> dans Chrome. Clique sur **Copier le rapport** dans la page et colle-le ici. »
+puis attend le rapport collé ; rapport incomplet ou illisible → le redemander. Seul un choix **explicite** de l'utilisateur
+(« OK, valider le lot sans rapport », lettre choisie directement) vaut décision sans rapport. **Tout OK** → lot validé, sans seconde question ; **au moins un KO** → seconde `AskUserQuestion` :
 Refuser, retour DEV avec les KO (Recommandé) / Refuser, retour PLAN / Valider malgré les KO (consigné au compte rendu) ;
 **pas faits** (aucun bouton choisi : oubli, distinct de « non testable ») → Relire après saisie (Recommandé) / Valider, non testés assumés / Refuser ; **non testables** (`N/T`, test impossible à jouer, motif en commentaire) sans KO ni « pas fait » → seconde `AskUserQuestion` : Valider, non testables consignés au compte rendu / Refuser, retour PLAN (test à rendre jouable) / Refuser, retour DEV. Un rapport collé avec un KO
 suivi de « OK, valider le lot sans rapport » → confirmation explicite avant le gel. Le rapport reçu est enregistré dans
