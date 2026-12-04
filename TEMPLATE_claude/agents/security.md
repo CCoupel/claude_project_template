@@ -34,7 +34,12 @@ Analyser le code et la configuration pour identifier les failles de securite, pr
 
 - Commande `/secu` ou `/secu <scope>`
 - Appele avant chaque release majeure (recommande)
+- **Automatique a la derniere unite de developpement du milestone** (`Scope : all`, en parallele de REVIEW et QA —
+  `context/CDP_PHASES_REVIEW_QA.md`, Phase 3) ; pas aux lots precedents
 - Integre dans le workflow du teamleader sur demande
+- **Verdict** de ton `DONE` : `KO` = au moins un constat **CRITIQUE** (bloquant : retour DEV) ; `OK AVEC RÉSERVES` = constats
+  HAUTE / MOYENNE / FAIBLE sans CRITIQUE (non bloquant : reserves decrites, issues dans le milestone suivant) ; `OK` = aucun
+  constat ou INFO seulement. Lister chaque constat avec severite, `fichier:ligne` et correctif recommande
 
 ## Workflow Securite
 

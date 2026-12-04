@@ -283,7 +283,7 @@ Cette maquette est la reference que **test-writer** utilisera pour deriver les s
 
 Renseigner `test_scopes` dans le plan (voir "Tests Requis") : `perf` seulement si un critere d'acceptation porte sur la
 performance (fixer les seuils dans le plan ; ils vont dans `testing.perf`), `security` seulement si une
-preoccupation de `security.concerns` est touchee. Par defaut : aucun. Sans mention, QA ne joue pas ces scopes.
+preoccupation de `security.concerns` est touchee. Par defaut : aucun. Sans mention, QA ne joue pas ces scopes. L'audit de securite du milestone entier est **automatique** a la derniere unite (`CDP_PHASES_REVIEW_QA.md`, Phase 3) : `security` ici ne sert qu'a auditer **plus tot** un lot sensible.
 
 ### 3d. Evaluer la Parallelisation Review/QA
 

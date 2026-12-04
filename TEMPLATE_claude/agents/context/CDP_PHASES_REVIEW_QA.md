@@ -94,6 +94,26 @@ SUBAGENT_NAMES[] = []
     > `ISSUE_NUMS[]` non vide → label `EN QA`
     dispatcher `qa` maintenant (meme message ci-dessus), attendre son DONE
 
+**Audit de securite du milestone — derniere unite seulement** : a la **derniere unite de developpement** du milestone
+(dernier sous-lot du dernier lot, ou le seul lot d'un milestone sans lots), dispatcher aussi `security` dans le meme tour
+que REVIEW et QA (spawn a la demande, agent `ponctuel` ; `Scope : all` sur `milestone/vX.Y.Z` : diff complet du milestone,
+dependances, secrets, configuration), quel que soit le cadrage. **Pas d'audit aux lots ni sous-lots precedents** : la review
+reste a chaque unite, et le scope `security` de QA (`test_scopes` du plan) ne sert qu'aux lots touchant une preoccupation de
+`security.concerns`. Hors cycle milestone (hotfix, `/deploy prod` direct) : pas d'audit automatique, `/secu` a la demande.
+```
+SendMessage({ to: "security", content: "AUDIT MILESTONE vX.Y.Z — Scope : all. Branche [branche], SHA [sha]. Rapport + verdict (KO si au moins un constat CRITIQUE)." })
+```
+Verdict `security` (attendu avec REVIEW et QA ; la Phase 4 exige REVIEW approuvee, QA VALIDATED **et** security non KO) :
+- `KO` (au moins une faille **CRITIQUE**) → **bloquant** : cycle++, retour Phase DEV. Le CDP verifie le constat
+  (`GITHUB.md` 2.3bis), fait creer par `deployer` une issue dans le **milestone en cours** (lot = derniere unite, label `PRET`,
+  cas d de `COMMON.md`) — ou rattache le constat a l'issue concernee (cas a/b) —, puis `EN COURS` et ordre DEV de correction.
+  Apres correction : nouvel audit `security` avec REVIEW et QA.
+- `OK AVEC RESERVES` (constats HAUTE / MOYENNE / FAIBLE, aucun CRITIQUE) → **non bloquant** : le CDP fait creer par
+  `deployer` une issue par reserve (ou par groupe coherent), decrite (severite, `fichier:ligne`, correctif recommande), dans
+  le **milestone suivant** (le plus proche milestone ouvert ; aucun → question a l'utilisateur), label `PLANNING` ; les
+  reserves figurent au recapitulatif du GATE 4. Phase 4 poursuivie.
+- `OK` → Phase 4.
+
 **Verdict `qa` (parallele ou sequentiel) :**
 - Dans tous les cas : ajouter une ligne a `tests/METRICS.md` (date, milestone, feature, cycle, verdict,
   echecs par nature — repris du rapport QA) ; ajouter en `quarantaine` dans `tests/INDEX.md` (ligne fichier au sein du lot, raison + issue)
