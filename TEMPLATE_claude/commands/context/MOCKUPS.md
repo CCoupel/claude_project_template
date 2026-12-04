@@ -67,12 +67,13 @@ Le favicon est décodé en navigateur ; son affichage dans la barre d'onglets n'
 - **Une seule proposition** n'est admise que s'il n'existe aucune alternative crédible (détail imposé par une
   maquette active, contrainte de `DECISIONS.md` qui fige le choix) — justifié en une ligne dans le plan, sans onglets.
 - **Retour dans la page** (brouillon HTML à onglets) : chaque onglet porte une **case à cocher « Retenir »** (une seule
-  cochée à la fois) et la page une **zone de commentaires** (ajustements, contraintes, réserves, motif de refus), comme le
+  cochée à la fois) et la page une **zone de commentaires placée au-dessus des onglets** (ajustements, contraintes, réserves, motif de refus), comme le
   plan de test. La page expose `window.__mockupReport()` (rapport Markdown : proposition cochée + commentaires), lu par
   le teamleader via `javascript_tool` **après** la réponse de l'utilisateur (`CDP_PHASES_PLAN_DEV.md`, « Maquette au
   GATE 2 »), et un bouton « Copier le retour » (repli : coller le retour dans le chat). Modèle à copier et remplir, sans
   le réécrire : `templates/mockup/maquette-propositions.exemple.html`. Contrainte connue : page servie en `sandbox`
   sans `allow-same-origin` — la saisie n'est pas conservée à un rechargement, ne pas recharger l'onglet pendant la question.
+- **Proposition recommandée** : le planner la place en **premier onglet** (lettre `A`), titre suffixé « (Recommandé) » ; ses autres propositions suivent. Une maquette sans recommandation du planner : aucun suffixe.
 - Brouillon à onglets : `<composant>__<feature>.propositions.html`. La maquette validée (14.4) ne contient que la
   proposition retenue, **sans onglets**, sous le nom définitif `<composant>__<feature>.html`.
 - Une maquette `.md` (exception ci-dessus) présente ses propositions en sections `## Proposition A — <titre>`.

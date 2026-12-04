@@ -12,7 +12,8 @@ mockup:
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Modèle de brouillon de maquette (GATE 2) : à copier et remplir, pas à réécrire. Garder tel quel : la barre d'onglets
+<!-- Zone de commentaires AU-DESSUS des onglets ; premier onglet = proposition recommandée par le planner, suffixe « (Recommandé) ».
+     Modèle de brouillon de maquette (GATE 2) : à copier et remplir, pas à réécrire. Garder tel quel : la barre d'onglets
      avec case « Retenir », la zone de commentaire, window.__mockupReport() (lu par le teamleader) et le bouton « Copier le retour ». -->
 <title>M1 · admin_nav_bar</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A8%3C/text%3E%3C/svg%3E">
@@ -32,7 +33,7 @@ h1{font-size:1.3rem;margin:16px 0 2px}.sub{color:#5b6677;margin:0 0 12px;font-si
 .panel{display:none;background:var(--bg);border:1px solid var(--line);border-radius:0 8px 8px 8px;padding:16px}
 .panel.act{display:block}
 .parti{margin:0 0 12px;color:#3d4757;font-size:.9rem}
-.fb{margin-top:16px;padding-bottom:40px}
+.fb{margin:0 auto 4px}
 .fb label.t{display:block;font-weight:600;margin-bottom:4px}
 .fb textarea{width:100%;min-height:90px;resize:vertical;font:inherit;font-size:.9rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
 .bar{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
@@ -47,9 +48,14 @@ h1{font-size:1.3rem;margin:16px 0 2px}.sub{color:#5b6677;margin:0 0 12px;font-si
   <h1>M1 · admin_nav_bar — compaction <span style="font-weight:400;color:#5b6677">(vX.Y.Z · maquette à valider)</span></h1>
   <p class="sub">Parcourir les onglets, cocher « Retenir » sur la proposition choisie (une seule), ajouter un commentaire (ajustement, contrainte, réserve), puis répondre à la question dans le chat. Le choix et le commentaire sont relus dans cette page.</p>
 </header>
+<div class="fb">
+  <label class="t" for="c-m">Commentaires sur la maquette</label>
+  <textarea id="c-m" placeholder="Ajustements (ex. « B avec l'en-tête de A »), contraintes à retenir (couleurs, tailles…), réserves, motif de refus…"></textarea>
+  <div class="bar"><span id="sel">Aucune proposition retenue</span><button type="button" id="copy">Copier le retour</button></div>
+</div>
 <main>
   <div class="tabs" role="tablist">
-    <div class="tab act" data-p="A" role="tab"><span>A — Barre latérale</span><label><input type="checkbox" data-pick="A"> Retenir</label></div>
+    <div class="tab act" data-p="A" role="tab"><span>A — Barre latérale (Recommandé)</span><label><input type="checkbox" data-pick="A"> Retenir</label></div>
     <div class="tab" data-p="B" role="tab"><span>B — Menu compact</span><label><input type="checkbox" data-pick="B"> Retenir</label></div>
     <div class="tab" data-p="C" role="tab"><span>C — Barre haute</span><label><input type="checkbox" data-pick="C"> Retenir</label></div>
   </div>
@@ -57,11 +63,6 @@ h1{font-size:1.3rem;margin:16px 0 2px}.sub{color:#5b6677;margin:0 0 12px;font-si
   <section class="panel" data-proposition="B"><p class="parti"><b>Parti pris :</b> menu replié en icônes. + gain de place, − découvrabilité moindre.</p><!-- composant ENTIER, proposition B --></section>
   <section class="panel" data-proposition="C"><p class="parti"><b>Parti pris :</b> barre horizontale en haut. + largeur libre, − peu d'entrées visibles.</p><!-- composant ENTIER, proposition C --></section>
 </main>
-<div class="fb">
-  <label class="t" for="c-m">Commentaires sur la maquette</label>
-  <textarea id="c-m" placeholder="Ajustements (ex. « B avec l'en-tête de A »), contraintes à retenir (couleurs, tailles…), réserves, motif de refus…"></textarea>
-  <div class="bar"><span id="sel">Aucune proposition retenue</span><button type="button" id="copy">Copier le retour</button></div>
-</div>
 <div id="toast"></div>
 <script>
 (function(){
