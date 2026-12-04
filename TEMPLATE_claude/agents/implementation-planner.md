@@ -432,6 +432,13 @@ de conception, ecart de perimetre, choix entre deux approches. Le teamleader les
 >      le milestone doit etre ecourte).
 >   3. **Theme / composant** : a valeur egale, regrouper les issues qui touchent les memes composants ou fichiers.
 >   4. **Livrabilite** : le resultat de chaque lot est valide seul (colonne « Objectif »).
+>   5. **Taille et coherence** (garde-fou, s'applique a chaque lot) : un lot **ne contient pas trop d'issues** et **ne
+>      melange pas trop de sujets**. Repere : **5 issues au plus** et **un seul sujet** (un composant ou une
+>      fonctionnalite principale). Test : l'objectif doit tenir en une courte formule (100 caracteres, sans « et »
+>      reliant deux sujets) ; sinon le lot melange des sujets et se **decoupe**. Un lot qui depasse le repere se
+>      decoupe en lots distincts, ou en sous-lots s'ils s'enchainent sans que l'utilisateur ait a tester entre
+>      deux. Toute exception (ex. 6 petites issues du meme composant) est justifiee en une ligne dans le plan. Ce
+>      critere ne prime pas sur l'autonomie (1) : une dependance reste dans le meme lot, quitte a depasser le repere.
 > - **Sous-lots (optionnel)** : un lot peut se decouper en sous-lots `LOT-<n>.<m>` (`LOT-2.1`, `LOT-2.2`…, `m` continu
 >   a partir de 1). **Le sous-lot est une unite de developpement** (DEV → REVIEW → QA), traitee dans l'ordre numerique
 >   (`2.1` < `2.2` < `3`) : les sous-lots s'enchainent **sans validation utilisateur**, chacun demarrant quand le
