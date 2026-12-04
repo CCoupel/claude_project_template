@@ -42,28 +42,62 @@ chemin absolu hors du repo ou `~/`. Seule exception : `/tmp` / `$TMPDIR` pour le
 
 ## Tout Travail Rattache a une Issue du Milestone (OBLIGATOIRE)
 
-Un teammate ne travaille que sur une **issue identifiee du milestone en cours** : l'ordre cite `#N`. Tout ce qu'il
-produit (code, correctif, test, doc, commit) est reference : `#N` dans le message de commit et dans son `DONE`.
-Ordre sans `#N` hors tache de sa fonction propre (labels, git, doc de session) → `[NOM] BLOQUE` (« aucune issue »).
-**Exception — ordres par lot / audit**, qui portent sur un perimetre et non sur une issue : `QA CHROME`, `PLAN DE TEST`,
-scopes `qa` (`session`, `chrome`, `perf`, `security`, regression), audits `security` / `infra`, `pr-reviewer` sur PR
-externe, `CLEANUP SELF`. Pas de `#N` exige : le perimetre de l'ordre (lot, milestone, PR) tient lieu de rattachement ; un
-constat qui en sort passe par `ISSUE REQUISE` comme ci-dessous.
+**Principe : aucun travail « gratuit ».** Tout ce qu'un teammate produit (code, correctif, test, doc, config, commit) est
+rattache a une **issue du milestone en cours**. Pas d'issue → pas de travail. Cela vaut aussi quand le besoin nait en
+cours de route : QA, tests, securite, code review, infra, doc, dev.
 
-**Changement ou correctif decouvert en cours de route** (QA, review, dev — bloquant ou non) : ne pas le faire de soi-meme,
-ne jamais ouvrir ni modifier d'issue (seul `deployer` appelle GitHub, sur ordre du teamleader). Envoyer au teamleader :
+### 1. Regles
+
+| # | Regle |
+|---|-------|
+| R1 | **Un ordre cite `#N`.** Sans `#N` (hors tache de sa fonction propre : labels, git, doc de session) → `[NOM] BLOQUE` (« aucune issue »). |
+| R2 | **Aucune correction de sa propre initiative**, meme triviale, meme bloquante : un constat se signale (R4), il ne se corrige pas sans ordre `#N`. |
+| R3 | **Tracabilite** : `#N` dans chaque message de commit, dans le `DONE` et dans les rapports ; les constats sont rapportes par issue. |
+| R4 | **Seul le teamleader decide du rattachement** (issue existante ou nouvelle) ; **seul `deployer` cree ou modifie une issue** (ordre `Issue : creer ...`). Aucun teammate n'appelle GitHub. |
+| R5 | **Le teamleader n'ordonne jamais de correction sans `#N`.** |
+| R6 | **Exception — ordres par lot / audit** : `QA CHROME`, `PLAN DE TEST`, scopes `qa` (`session`, `chrome`, `perf`, `security`, regression), audits `security` / `infra`, `pr-reviewer` sur PR externe, `CLEANUP SELF`. Le perimetre de l'ordre (lot, milestone, PR) tient lieu de rattachement pour **analyser et rapporter** ; tout **changement** qui en sort retombe sous R2. |
+
+### 2. Rattachement d'un constat (arbre de decision du teamleader)
+
+Le teamleader verifie d'abord la realite du constat (relit `fichier:ligne`, reproduit) puis applique, dans l'ordre :
+
+| Cas | Le constat… | Rattachement | Suite |
+|-----|-------------|--------------|-------|
+| a | porte sur ce que livre l'issue `#N` en cours (critere non tenu, regression qu'elle cause, finding de review/QA sur son code) | **la meme issue `#N`** — pas de nouvelle issue | retour DEV (Cas A), meme `#N` |
+| b | releve du perimetre d'une **autre** issue du milestone (ouverte, ou deja `DONE`/`VALIDE`) | **cette issue** (rouverte si fermee, label `EN COURS`) | ordre `#M` au dev |
+| c | releve d'une issue **planifiee** (milestone suivant) | **cette issue** (commentaire par `deployer`) | pas de travail maintenant, sauf ordre `#M` |
+| d | n'est couvert par **aucune** issue | **nouvelle issue** — bloquant : milestone en cours, label `PRET` ; non bloquant : milestone recommande (`GITHUB.md` 2.3), label `PLANNING` | `deployer` cree, `ISSUE DONE : #N <url>` |
+| e | est un doublon, non confirme, ou contredit une decision validee | **ecarte** (teammate informe) ou question utilisateur | — |
+
+**Bloquant** (empeche de valider le lot : critere d'acceptation non tenu, regression, faille exploitable, build/CI rouge) :
+le lot reste bloque jusqu'a resolution, le travail reprend sur l'issue designee. **Non bloquant** : l'agent poursuit sa tache
+et ne traite le constat que si un ordre `#N` lui est donne.
+
+### 3. Qui signale quoi
+
+| Role | Constats a faire remonter par `ISSUE REQUISE` |
+|------|-----------------------------------------------|
+| `qa` | `ko` d'un scenario ou d'un scope (`session`, `chrome`, `perf`, regression), build/test rouge hors de l'issue testee |
+| `code-reviewer` | BLOQUANT/MAJEUR sur le code de l'issue → refus de review sur `#N` (cas a, pas d'`ISSUE REQUISE`) ; defaut hors du perimetre de l'issue, ou MINEUR a traiter → `ISSUE REQUISE` |
+| `security` | toute vulnerabilite ou durcissement a faire (un constat = une demande, severite indiquee) |
+| `infra` | ecart de pipeline / d'environnement / de deploiement a corriger |
+| `test-writer` | scenario non jouable ou critere d'acceptation ambigu → plan a corriger (issue du plan) |
+| `doc-updater` | incoherence de doc necessitant un changement de code ou de decision |
+| dev `dev-*` | bug ou dette decouverts hors de son `#N` |
+| `pr-reviewer` | PR externe : ses remarques vont dans la PR (via `deployer`) ; `ISSUE REQUISE` seulement si un travail est a faire dans le repo |
+
+### 4. Message `ISSUE REQUISE`
 
 ```
 [NOM] ISSUE REQUISE
+Source : qa | review | security | test | infra | doc | dev — issue en cours : #N
 Constat : <une ligne> — `fichier:ligne`
 Bloquant : oui | non — <pourquoi>
 Issue existante liee : #N | aucune connue
 ```
 
-Le teamleader verifie la realite du constat, cherche les doublons et les incoherences avec les decisions deja prises,
-puis rattache a l'issue existante ou ordonne a `deployer` d'en creer une (`commands/context/GITHUB.md` 2.3bis) ;
-il repond par l'ordre `#N` a executer. Bloquant : le travail reprend sur l'issue ainsi designee. Non bloquant : l'agent
-poursuit sa tache et ne traite le constat que si un ordre `#N` lui est donne.
+Le teamleader repond par l'ordre `#N` a executer (cas a/b/d) ou par l'ecartement du constat (cas e) ; procedure et
+creation : `commands/context/GITHUB.md` 2.3bis.
 
 ## Purge de Fin de Session — `CLEANUP SELF` (OBLIGATOIRE)
 
