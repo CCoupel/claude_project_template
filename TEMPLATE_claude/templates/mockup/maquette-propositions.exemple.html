@@ -14,7 +14,7 @@ mockup:
 <meta charset="utf-8">
 <!-- Zone de commentaires AU-DESSUS des onglets ; premier onglet = proposition recommandée par le planner, suffixe « (Recommandé) ».
      Modèle de brouillon de maquette (GATE 2) : à copier et remplir, pas à réécrire. Garder tel quel : la barre d'onglets
-     avec case « Retenir », la zone de commentaire, window.__mockupReport() (lu par le teamleader) et le bouton « Copier le retour ». -->
+     avec case « Retenir », la zone de commentaire, window.__mockupReport() (lu par le teamleader) et le bouton « Copier le rapport ». -->
 <title>M1 · admin_nav_bar</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A8%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -51,7 +51,7 @@ h1{font-size:1.3rem;margin:16px 0 2px}.sub{color:#5b6677;margin:0 0 12px;font-si
 <div class="fb">
   <label class="t" for="c-m">Commentaires sur la maquette</label>
   <textarea id="c-m" placeholder="Ajustements (ex. « B avec l'en-tête de A »), contraintes à retenir (couleurs, tailles…), réserves, motif de refus…"></textarea>
-  <div class="bar"><span id="sel">Aucune proposition retenue</span><button type="button" id="copy">Copier le retour</button></div>
+  <div class="bar"><span id="sel">Aucune proposition retenue</span><button type="button" id="copy">Copier le rapport</button></div>
 </div>
 <main>
   <div class="tabs" role="tablist">
@@ -76,7 +76,7 @@ h1{font-size:1.3rem;margin:16px 0 2px}.sub{color:#5b6677;margin:0 0 12px;font-si
     document.getElementById('sel').textContent=p?'Retenue : '+title(p):'Aucune proposition retenue'}
   tabs.forEach(function(t){t.addEventListener('click',function(e){if(e.target.tagName==='INPUT'||e.target.tagName==='LABEL')return;show(t.dataset.p)})});
   boxes.forEach(function(b){b.addEventListener('change',function(){if(b.checked)boxes.forEach(function(o){if(o!==b)o.checked=false});paint()})});
-  function report(){var p=picked(),c=cm.value.trim(),L=['# Retour maquette M1 — admin_nav_bar (compaction)','',
+  function report(){var p=picked(),c=cm.value.trim(),L=['# Rapport maquette M1 — admin_nav_bar (compaction)','',
     '**Proposition retenue** : '+(p?title(p):'AUCUNE (aucune case cochée)'),''];
     L.push('## Commentaires','');if(c){c.split(NL).forEach(function(x){L.push('> '+x)})}else{L.push('(aucun)')}
     return L.join(NL)}
@@ -84,8 +84,8 @@ h1{font-size:1.3rem;margin:16px 0 2px}.sub{color:#5b6677;margin:0 0 12px;font-si
   function toast(m){var t=document.getElementById('toast');t.textContent=m;t.className='show';setTimeout(function(){t.className=''},1800)}
   document.getElementById('copy').addEventListener('click',function(){
     var txt=report();
-    function fb(){var a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Retour copié')}catch(e){toast('Copie impossible')}a.remove()}
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('Retour copié')},fb)}else fb();
+    function fb(){var a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Rapport copié')}catch(e){toast('Copie impossible')}a.remove()}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('Rapport copié')},fb)}else fb();
   });
   paint();
 })();
