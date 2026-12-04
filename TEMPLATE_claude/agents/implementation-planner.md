@@ -432,13 +432,19 @@ de conception, ecart de perimetre, choix entre deux approches. Le teamleader les
 >      le milestone doit etre ecourte).
 >   3. **Theme / composant** : a valeur egale, regrouper les issues qui touchent les memes composants ou fichiers.
 >   4. **Livrabilite** : le resultat de chaque lot est valide seul (colonne « Objectif »).
->   5. **Taille et coherence** (garde-fou, s'applique a chaque lot) : un lot **ne contient pas trop d'issues** et **ne
->      melange pas trop de sujets**. Repere : **5 issues au plus** et **un seul sujet** (un composant ou une
->      fonctionnalite principale). Test : l'objectif doit tenir en une courte formule (100 caracteres, sans « et »
->      reliant deux sujets) ; sinon le lot melange des sujets et se **decoupe en lots distincts**. Un sous-lot ne
->      sert pas a alleger un lot trop gros ou trop varie : le lot parent reste l'unite de livraison et de
->      validation. Toute exception (ex. 6 petites issues du meme composant) est justifiee en une ligne dans le plan. Ce
->      critere ne prime pas sur l'autonomie (1) : une dependance reste dans le meme lot, quitte a depasser le repere.
+>   5. **Taille et coherence** (garde-fou, s'applique a chaque lot) : **un lot = un sujet** (un composant ou une
+>      fonctionnalite principale), limite en **complexite** et en **quantite**.
+>      - **Lot sans sous-lots** : **5 issues au plus**, un seul sujet, et une complexite maitrisee (pas plusieurs
+>        gros chantiers cumules : en cas de doute sur la complexite, viser moins d'issues). Test : l'objectif tient
+>        en une courte formule (100 caracteres, sans « et » reliant deux sujets) ; sinon le lot melange des sujets
+>        et se **decoupe en lots distincts**.
+>      - **Lot avec sous-lots** : la limite porte sur **chaque sous-lot : 3 issues au plus** (le lot en compte donc
+>        autant que de sous-lots x 3). Le lot garde un seul sujet ; un sous-lot ne sert pas a faire cohabiter
+>        plusieurs sujets ni a contourner la limite d'un lot trop gros ou trop varie : le lot parent reste l'unite
+>        de livraison et de validation.
+>      - Les nombres sont des reperes, negociables : toute exception (ex. 6 petites issues du meme composant) est
+>        justifiee en une ligne dans le plan. Le critere ne prime pas sur l'autonomie (1) : une dependance reste dans
+>        le meme lot, quitte a depasser le repere.
 > - **Sous-lots (optionnel)** : un lot peut se decouper en sous-lots `LOT-<n>.<m>` (`LOT-2.1`, `LOT-2.2`…, `m` continu
 >   a partir de 1). **Un sous-lot regroupe des issues independantes les unes des autres, traitables en parallele
 >   (arbre d'execution), toutes necessaires pour fournir le lot** ; **les sous-lots, eux, sont sequentiels** (un sous-lot peut
