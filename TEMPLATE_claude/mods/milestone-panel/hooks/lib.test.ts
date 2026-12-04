@@ -1,6 +1,6 @@
 import { test, expect } from 'claude-code/testing'
 
-import { allocate, buildPrs, milestoneState, buildUsage, buildLotTree, buildView, levelDisplay, matchLevel, parseUsageLevels, usageLevelsPath, currentUnit, finishedCount, formatReset, groupByPhase, isExpanded, lotStatus, isConsistent, isGhPrCommand, isTeammateSession, mergeHeaders, nextUsageWait, parseAccountUsage, parseGhIssueCommand, parseRetryAfter, parseUsageRefreshSec, parseUsageWait, usageBar, usageCacheDecision, usageCachePath, usageColor, usageErrMtime, usageFailureAction, usageLabel, usageThresholds, usageWaitMessage } from './lib'
+import { allocate, buildPrs, milestoneState, buildUsage, buildLotTree, buildView, levelDisplay, projectionColor, matchLevel, parseUsageLevels, usageLevelsPath, currentUnit, finishedCount, formatReset, groupByPhase, isExpanded, lotStatus, isConsistent, isGhPrCommand, isTeammateSession, mergeHeaders, nextUsageWait, parseAccountUsage, parseGhIssueCommand, parseRetryAfter, parseUsageRefreshSec, parseUsageWait, usageBar, usageCacheDecision, usageCachePath, usageColor, usageErrMtime, usageFailureAction, usageLabel, usageThresholds, usageWaitMessage } from './lib'
 
 const lab = (...names: string[]) => names.map(name => ({ name }))
 const ms = [
@@ -501,10 +501,15 @@ test('levelDisplay : cas rouge / orange / vert / non fiable', () => {
   expect(yellow.alert).toBe(false)
   expect(yellow.text).toMatch(/^épuisé ~demain /)
   expect(levelDisplay(win({ level: 'green', exhausts_at: at(5 * 24 * 60) }) as never, now).color).toBe('green')
-  // épuisement projeté après le renew (cas 16 %, renew mer., épuisé lun. suivant) : rien à afficher, reste vert
-  expect(levelDisplay(win({ level: 'green', resets_at: at(24 * 60), exhausts_at: at(5 * 24 * 60) }) as never, now)).toEqual({ color: 'green', text: '', alert: false })
-  // avant le renew : affiché
-  expect(levelDisplay(win({ level: 'yellow', resets_at: at(5 * 24 * 60), exhausts_at: at(26 * 60) }) as never, now).text).toMatch(/^épuisé ~demain /)
+  // couleur d'après la projection (le niveau du launcher est ignoré dès que les deux dates existent)
+  const reset = Date.UTC(2026, 11, 9, 10, 0)
+  const h = (n: number) => new Date(reset + n * 3_600_000).toISOString()
+  const c = (ex: string) => levelDisplay(win({ level: 'green', resets_at: new Date(reset).toISOString(), exhausts_at: ex }) as never, now)
+  expect(c(h(-30))).toMatchObject({ color: 'red', alert: true })              // avant le renew
+  expect(c(h(1))).toMatchObject({ color: 'yellow', alert: false })            // le jour du renew, après lui
+  expect(c(h(24 * 5))).toMatchObject({ color: 'green', alert: false })        // jours plus tard
+  expect(c(h(24 * 5)).text).toMatch(/^épuisé ~/)                             // l'estimation reste affichée
+  expect(projectionColor(NaN, reset)).toBeNull()
   // projection non fiable : neutre, « épuisé ? »
   expect(levelDisplay(win({}) as never, now)).toEqual({ color: undefined, text: 'épuisé ?', alert: false })
   // déjà épuisé

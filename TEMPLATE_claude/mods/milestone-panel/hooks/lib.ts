@@ -571,18 +571,27 @@ export function matchLevel(levels: UsageLevelWindow[], w: { kind: string; scope?
   return byReset.length === 1 ? byReset[0] : null
 }
 
+/** Rouge : épuisement avant le renew ; orange : le jour (local) du renew, après lui ; vert : plus tard. `null` si une date manque. */
+export function projectionColor(exhaustsAt: number, resetsAt: number): 'red' | 'yellow' | 'green' | null {
+  if (Number.isNaN(exhaustsAt) || Number.isNaN(resetsAt)) return null
+  if (exhaustsAt < resetsAt) return 'red'
+  const a = new Date(exhaustsAt), r = new Date(resetsAt)
+  const sameDay = a.getFullYear() === r.getFullYear() && a.getMonth() === r.getMonth() && a.getDate() === r.getDate()
+  return sameDay ? 'yellow' : 'green'
+}
+
 /**
  * Affichage d'une fenêtre d'après le niveau du launcher : couleur de la date de renew (`level`) et texte d'épuisement
- * recalculé depuis `exhausts_at` (« ⚠ épuisé ~14:20 » si alerte, « épuisé ~demain 03:10 » sinon, « épuisé ? » sans projection, vide si l'épuisement projeté est après le renew).
+ * recalculé depuis `exhausts_at` (« ⚠ épuisé ~14:20 » si alerte, « épuisé ~demain 03:10 » sinon, « épuisé ? » sans projection) ; la couleur suit `projectionColor`.
  */
 export function levelDisplay(l: UsageLevelWindow, now: number): { color: 'red' | 'yellow' | 'green' | undefined; text: string; alert: boolean } {
-  const alert = l.alert !== null || l.level === 'red'
-  const flag = alert ? '⚠ ' : ''
   const at = l.exhausts_at ? Date.parse(l.exhausts_at) : NaN
-  const color = l.level ?? undefined
-  // Épuisement projeté au-delà du renew : la fenêtre repart à zéro avant, rien à signaler (texte vide, non affiché).
   const reset = l.resets_at ? Date.parse(l.resets_at) : NaN
-  if (!alert && !Number.isNaN(at) && !Number.isNaN(reset) && at >= reset) return { color, text: '', alert }
+  // Couleur d'après la projection : rouge = épuisement avant le renew, orange = le jour du renew (après lui), vert =
+  // un jour plus tard ou plus. Sans projection ou sans date de renew : couleur du launcher.
+  const color = projectionColor(at, reset) ?? l.level ?? undefined
+  const alert = l.alert !== null || color === 'red'
+  const flag = alert ? '⚠ ' : ''
   if (Number.isNaN(at)) return { color, text: alert ? '⚠ épuisé' : 'épuisé ?', alert }
   if (at <= now) return { color, text: `${flag}épuisé`, alert }
   return { color, text: `${flag}épuisé ~${formatReset(l.exhausts_at, now)}`, alert }
