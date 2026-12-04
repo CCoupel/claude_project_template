@@ -294,6 +294,8 @@ test('consommation : réinitialisation en heure locale', () => {
   expect(formatReset(new Date(2026, 9, 14, 12, 0).toISOString(), now)).toBe('demain 12:00')
   expect(formatReset(new Date(2026, 9, 15, 12, 0).toISOString(), now)).toBe('jeu. 12:00')
   expect(formatReset(new Date(2026, 9, 13, 12, 12).toISOString(), now)).toBe('42 min')
+  expect(formatReset(new Date(2026, 9, 20, 12, 0).toISOString(), now)).toBe('mar. 20/10 12:00')
+  expect(formatReset(new Date(2026, 9, 19, 12, 0).toISOString(), now)).toBe('lun. 12:00')
   expect(formatReset(null, now)).toBe('')
 })
 
@@ -499,6 +501,10 @@ test('levelDisplay : cas rouge / orange / vert / non fiable', () => {
   expect(yellow.alert).toBe(false)
   expect(yellow.text).toMatch(/^épuisé ~demain /)
   expect(levelDisplay(win({ level: 'green', exhausts_at: at(5 * 24 * 60) }) as never, now).color).toBe('green')
+  // épuisement projeté après le renew (cas 16 %, renew mer., épuisé lun. suivant) : rien à afficher, reste vert
+  expect(levelDisplay(win({ level: 'green', resets_at: at(24 * 60), exhausts_at: at(5 * 24 * 60) }) as never, now)).toEqual({ color: 'green', text: '', alert: false })
+  // avant le renew : affiché
+  expect(levelDisplay(win({ level: 'yellow', resets_at: at(5 * 24 * 60), exhausts_at: at(26 * 60) }) as never, now).text).toMatch(/^épuisé ~demain /)
   // projection non fiable : neutre, « épuisé ? »
   expect(levelDisplay(win({}) as never, now)).toEqual({ color: undefined, text: 'épuisé ?', alert: false })
   // déjà épuisé

@@ -516,6 +516,9 @@ export function formatReset(resetsAt: string | null, now: number): string {
   const tomorrow = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
   if (dayOf(t) === dayOf(d)) return hm
   if (dayOf(t) === dayOf(tomorrow)) return `demain ${hm}`
+  // 7 jours ou plus : le jour de la semaine seul prête à confusion (« lun. » = celui d'avant ou d'après le renew ?) → date.
+  const days = Math.round((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86_400_000)
+  if (days >= 7) return `${DAYS_SHORT[t.getDay()]} ${two(t.getDate())}/${two(t.getMonth() + 1)} ${hm}`
   return `${DAYS_SHORT[t.getDay()]} ${hm}`
 }
 
@@ -570,13 +573,16 @@ export function matchLevel(levels: UsageLevelWindow[], w: { kind: string; scope?
 
 /**
  * Affichage d'une fenêtre d'après le niveau du launcher : couleur de la date de renew (`level`) et texte d'épuisement
- * recalculé depuis `exhausts_at` (« ⚠ épuisé ~14:20 » si alerte, « épuisé ~demain 03:10 » sinon, « épuisé ? » sans projection).
+ * recalculé depuis `exhausts_at` (« ⚠ épuisé ~14:20 » si alerte, « épuisé ~demain 03:10 » sinon, « épuisé ? » sans projection, vide si l'épuisement projeté est après le renew).
  */
 export function levelDisplay(l: UsageLevelWindow, now: number): { color: 'red' | 'yellow' | 'green' | undefined; text: string; alert: boolean } {
   const alert = l.alert !== null || l.level === 'red'
   const flag = alert ? '⚠ ' : ''
   const at = l.exhausts_at ? Date.parse(l.exhausts_at) : NaN
   const color = l.level ?? undefined
+  // Épuisement projeté au-delà du renew : la fenêtre repart à zéro avant, rien à signaler (texte vide, non affiché).
+  const reset = l.resets_at ? Date.parse(l.resets_at) : NaN
+  if (!alert && !Number.isNaN(at) && !Number.isNaN(reset) && at >= reset) return { color, text: '', alert }
   if (Number.isNaN(at)) return { color, text: alert ? '⚠ épuisé' : 'épuisé ?', alert }
   if (at <= now) return { color, text: `${flag}épuisé`, alert }
   return { color, text: `${flag}épuisé ~${formatReset(l.exhausts_at, now)}`, alert }

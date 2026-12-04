@@ -368,7 +368,7 @@ export const register: Register = (on, options) => {
               <Text dimColor>{'░'.repeat(b.empty)}</Text>
               <Text bold color={c}>{` ${String(Math.round(w.percentUsed)).padStart(3)} %`}</Text>
               {reset !== '' && <Text color={ex?.color} dimColor={!ex?.color}>{`  ${reset}`}</Text>}
-              {ex && <Text bold={ex.alert} color={ex.alert ? 'red' : undefined} dimColor={!ex.alert}>{`  ${ex.text}`}</Text>}
+              {ex && ex.text !== '' && <Text bold={ex.alert} color={ex.alert ? 'red' : undefined} dimColor={!ex.alert}>{`  ${ex.text}`}</Text>}
             </Text>
           )
         })}
