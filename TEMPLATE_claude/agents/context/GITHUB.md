@@ -106,11 +106,11 @@ une Issue »). Constat decouvert en cours de route (`[NOM] ISSUE REQUISE`) — l
    et le teammate en est informe.
 2. **Cherche les doublons et incoherences** : issues ouvertes et fermees du milestone, plan et lots (GATE 2), decisions
    deja validees (`MEMORY.md`, historique du milestone). Contradiction avec une decision validee → question utilisateur.
-3. **Decide** : rattacher a l'issue existante (ordre `#N` au teammate, commentaire par `deployer`) ou creer :
-   - **bloquant** → issue dans le **milestone en cours**, lot choisi par le teamleader (`LOT-n.m` si le plan est
-     decoupe), label `PRET` ; le lot concerne reste bloque jusqu'a sa resolution ;
-   - **non bloquant** → milestone recommande selon 2.3 (suivant, en general), label `PLANNING`.
-4. **Ordonne a `deployer`** (`Issue : creer ...`) la creation (`gh issue create --milestone "<TITLE>"`, jamais orpheline,
+3. **Decide** selon l'arbre de decision de `agents/context/COMMON.md` « Tout Travail Rattache a une Issue » §2 (cas a : meme
+   issue, retour DEV ; b : autre issue du milestone, rouverte si fermee ; c : issue planifiee ; d : nouvelle issue —
+   **bloquant** → milestone en cours, lot choisi par le teamleader (`LOT-n.m` si le plan est decoupe), label `PRET`, le lot
+   reste bloque ; **non bloquant** → milestone recommande selon 2.3, label `PLANNING` ; e : ecarte ou question utilisateur).
+4. **Cas d : ordonne a `deployer`** (`Issue : creer ...`) la creation (`gh issue create --milestone "<TITLE>"`, jamais orpheline,
    labels de 2.3) ; `deployer` repond `ISSUE DONE : #N <url>` (message de service, sans `Verdict`/`Conformite`), puis le
    teamleader transmet le numero au teammate. Le nombre d'issues creees ainsi figure au rapport du lot / GATE.
 
