@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Issue, Usage, UsageLevelWindow, View } from '../types'
-import { CLOSED, FINISHED, PHASES, allocate, buildLotTree, buildPrs, buildUsage, buildView, currentUnit, finishedCount, formatReset, levelDisplay, matchLevel, groupByPhase, isExpanded, isConsistent, isGhPrCommand, isTeammateSession, mergeHeaders, nextUsageWait, parseAccountUsage, parseUsageLevels, parseGhIssueCommand, parseRetryAfter, parseUsageRefreshSec, parseUsageWait, usageBar, usageCacheDecision, usageCachePath, usageLevelsPath, usageColor, usageErrMtime, usageFailureAction, usageThresholds, usageWaitMessage } from './lib'
+import { CLOSED, FINISHED, PHASES, allocate, buildLotTree, buildPrs, buildUsage, buildView, currentUnit, finishedCount, formatReset, levelDisplay, matchLevel, groupByPhase, isExpanded, isStateOpen, stateToggleKey, isConsistent, isGhPrCommand, isTeammateSession, mergeHeaders, nextUsageWait, parseAccountUsage, parseUsageLevels, parseGhIssueCommand, parseRetryAfter, parseUsageRefreshSec, parseUsageWait, usageBar, usageCacheDecision, usageCachePath, usageLevelsPath, usageColor, usageErrMtime, usageFailureAction, usageThresholds, usageWaitMessage } from './lib'
 import type { Expectation, LotNode, LotStatus, LotUnit } from './lib'
 
 const PANE = 'milestone-panel'
@@ -462,22 +462,44 @@ export const register: Register = (on, options) => {
     }
     const BW = Math.max(6, Math.min(14, columns - 42))
     const RIGHT = BW + 7
-    // Issues d'un lot / sous-lot groupées par état : « ÉTAT : #n titre », l'état écrit sur la première ligne du groupe.
-    const rows = (issues: Issue[], indent: number) => {
+    // Issues d'un lot / sous-lot groupées par état, dans l'ordre du workflow : « ▾ ÉTAT : #n titre », l'état écrit sur la
+    // première ligne du groupe. Un clic sur cette ligne replie / déplie l'état (partout : une seule clé par état) ;
+    // replié, le groupe tient en une ligne « ▸ ÉTAT : n issue(s) ».
+    const rows = (issues: Issue[], indent: number, kp: string) => {
       const groups = groupByPhase(issues)
       const SW = Math.max(...groups.map(g => stateName(g.phase).length))
-      return groups.flatMap(g =>
-        g.issues.map((i, k) => (
-          <Text wrap="truncate-end">
-            <Text>{' '.repeat(indent)}</Text>
-            <Text bold color={phaseColor(g.phase)}>{k === 0 ? stateName(g.phase).padEnd(SW) : ' '.repeat(SW)}</Text>
-            <Text dimColor>{' : '}</Text>
-            <Text color={i.isBlocked ? 'red' : undefined} dimColor={i.isClosed}>
-              {`${i.isBlocked ? '⛔' : ''}${i.needsHuman ? '👤' : ''}#${i.number} ${i.title}`}
+      return groups.flatMap(g => {
+        const key = stateToggleKey(g.phase)
+        const open = isStateOpen(toggles, g.phase)
+        const flip = () => void update($, expanded, t => ({ ...(t ?? {}), [key]: (t ?? {})[key] === false }))
+        const name = (first: boolean) => (first ? stateName(g.phase).padEnd(SW) : ' '.repeat(SW))
+        const flags = `${g.issues.some(i => i.isBlocked) ? ' ⛔' : ''}${g.issues.some(i => i.needsHuman && !i.isClosed) ? ' 👤' : ''}`
+        if (!open)
+          return [(
+            <Button key={`st:${kp}:${g.phase}`} plain onPress={flip}>
+              <Text wrap="truncate-end">
+                <Text>{' '.repeat(indent)}</Text>
+                <Text dimColor>{'▸ '}</Text>
+                <Text bold color={phaseColor(g.phase)}>{name(true)}</Text>
+                <Text dimColor>{` : ${g.issues.length} issue${g.issues.length > 1 ? 's' : ''}${flags}`}</Text>
+              </Text>
+            </Button>
+          )]
+        return g.issues.map((i, k) => {
+          const line = (
+            <Text wrap="truncate-end">
+              <Text>{' '.repeat(indent)}</Text>
+              <Text dimColor>{k === 0 ? '▾ ' : '  '}</Text>
+              <Text bold color={phaseColor(g.phase)}>{name(k === 0)}</Text>
+              <Text dimColor>{' : '}</Text>
+              <Text color={i.isBlocked ? 'red' : undefined} dimColor={i.isClosed}>
+                {`${i.isBlocked ? '⛔' : ''}${i.needsHuman ? '👤' : ''}#${i.number} ${i.title}`}
+              </Text>
             </Text>
-          </Text>
-        )),
-      )
+          )
+          return k === 0 ? <Button key={`st:${kp}:${g.phase}`} plain onPress={flip}>{line}</Button> : line
+        })
+      })
     }
     const toggles = (await read($, expanded)) ?? {}
     // Arbre des lots d'un ensemble d'issues (milestone en cours, ou milestone déplié de la liste) : `prefix` scope les
@@ -519,12 +541,12 @@ export const register: Register = (on, options) => {
       }
       // Sans aucun lot : les issues ouvertes, groupées par état.
       const elements = tree.length === 0
-        ? rows(issues.filter(i => !i.isClosed), base)
+        ? rows(issues.filter(i => !i.isClosed), base, `${keyPrefix}-`)
         : tree.flatMap((n: LotNode) => {
             const out = [head(n, base, n.id)]
             if (!isOpen(n)) return out
-            if (n.subs.length === 0) return [...out, ...rows(n.issues, base + 4)]
-            return [...out, ...n.subs.flatMap(sub => [head(sub, base + 2, sub.id.slice(4)), ...(isOpen(sub) ? rows(sub.issues, base + 6) : [])])]
+            if (n.subs.length === 0) return [...out, ...rows(n.issues, base + 4, `${keyPrefix}${n.id}`)]
+            return [...out, ...n.subs.flatMap(sub => [head(sub, base + 2, sub.id.slice(4)), ...(isOpen(sub) ? rows(sub.issues, base + 6, `${keyPrefix}${sub.id}`) : [])])]
           })
       return { elements, unitNow }
     }

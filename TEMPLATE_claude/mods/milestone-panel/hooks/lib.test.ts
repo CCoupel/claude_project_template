@@ -1,6 +1,6 @@
 import { test, expect } from 'claude-code/testing'
 
-import { allocate, buildPrs, milestoneState, buildUsage, buildLotTree, buildView, levelDisplay, matchLevel, parseUsageLevels, usageLevelsPath, currentUnit, finishedCount, formatReset, groupByPhase, isExpanded, lotStatus, isConsistent, isGhPrCommand, isTeammateSession, mergeHeaders, nextUsageWait, parseAccountUsage, parseGhIssueCommand, parseRetryAfter, parseUsageRefreshSec, parseUsageWait, usageBar, usageCacheDecision, usageCachePath, usageColor, usageErrMtime, usageFailureAction, usageLabel, usageThresholds, usageWaitMessage } from './lib'
+import { allocate, buildPrs, milestoneState, buildUsage, buildLotTree, buildView, levelDisplay, matchLevel, parseUsageLevels, usageLevelsPath, currentUnit, finishedCount, formatReset, groupByPhase, isStateOpen, stateToggleKey, isExpanded, lotStatus, isConsistent, isGhPrCommand, isTeammateSession, mergeHeaders, nextUsageWait, parseAccountUsage, parseGhIssueCommand, parseRetryAfter, parseUsageRefreshSec, parseUsageWait, usageBar, usageCacheDecision, usageCachePath, usageColor, usageErrMtime, usageFailureAction, usageLabel, usageThresholds, usageWaitMessage } from './lib'
 
 const lab = (...names: string[]) => names.map(name => ({ name }))
 const ms = [
@@ -17,7 +17,7 @@ test('milestone en cours = milestone ouvert portant une due date', () => {
   const dated = [{ ...ms[0], due_on: '2026-11-01T00:00:00Z' }, ms[1]]
   const v = buildView(dated, issues, 1)
   expect(v.current).toBe('v1.3.0')
-  expect(groupByPhase(v.issues).map(g => g.phase)).toEqual(['EN COURS', 'PLANNING'])
+  expect(groupByPhase(v.issues).map(g => g.phase)).toEqual(['PLANNING', 'EN COURS'])
   expect(v.issues.find(i => i.number === 1)?.isBlocked).toBe(true)
 })
 
@@ -90,7 +90,7 @@ test('PRET est une phase : classée entre PLANNING et EN COURS', () => {
   ]
   const v = buildView([{ title: 'v1', due_on: '2026-11-01', open_issues: 3, closed_issues: 0 }], issues, 0)
   expect(v.issues.map(i => i.phase)).toEqual(['PLANNING', 'PRET', 'EN COURS'])
-  expect(groupByPhase(v.issues).map(g => g.phase)).toEqual(['EN COURS', 'PRET', 'PLANNING'])
+  expect(groupByPhase(v.issues).map(g => g.phase)).toEqual(['PLANNING', 'PRET', 'EN COURS'])
 })
 
 test('attentes de validation : PLAN A VALIDER après PLANNING, LOT A VALIDER, VALIDE et A PUBLIER entre EN QA et DONE', () => {
@@ -104,7 +104,7 @@ test('attentes de validation : PLAN A VALIDER après PLANNING, LOT A VALIDER, VA
     { number: 6, title: 'f', labels: lab('LOT-6', 'VALIDE'), milestone: m },
   ]
   const v = buildView([{ title: 'v1', due_on: '2026-11-01', open_issues: 6, closed_issues: 0 }], issues, 0)
-  expect(groupByPhase(v.issues).map(g => g.phase)).toEqual(['DONE', 'A PUBLIER', 'VALIDE', 'LOT A VALIDER', 'EN QA', 'PLAN A VALIDER'])
+  expect(groupByPhase(v.issues).map(g => g.phase)).toEqual(['PLAN A VALIDER', 'EN QA', 'LOT A VALIDER', 'VALIDE', 'A PUBLIER', 'DONE'])
 })
 
 test('sans due date, des issues seulement en PLAN A VALIDER : aucun milestone en cours', () => {
@@ -160,7 +160,7 @@ test('issues fermées du milestone en cours : lot livré, comptées terminées, 
   const tree = buildLotTree([...v.issues, ...v.closed])
   expect(tree.map(n => n.status)).toEqual(['livré', 'en cours'])
   expect(finishedCount(tree[1].issues)).toBe(2)
-  expect(groupByPhase(tree[1].issues).map(g => g.phase)).toEqual(['FERMÉE', 'DONE', 'EN COURS'])
+  expect(groupByPhase(tree[1].issues).map(g => g.phase)).toEqual(['EN COURS', 'DONE', 'FERMÉE'])
   expect(currentUnit(tree)?.id).toBe('LOT-2')
 })
 
@@ -503,4 +503,11 @@ test('levelDisplay : cas rouge / orange / vert / non fiable', () => {
   expect(levelDisplay(win({}) as never, now)).toEqual({ color: undefined, text: 'épuisé ?', alert: false })
   // déjà épuisé
   expect(levelDisplay(win({ level: 'red', alert: '⚠ épuisé', exhausts_at: at(-5) }) as never, now).text).toBe('⚠ épuisé')
+})
+
+test('groupe d\'état : déplié par défaut, replié par un choix explicite, clé commune à tous les lots', () => {
+  expect(isStateOpen({}, 'VALIDE')).toBe(true)
+  expect(isStateOpen({ [stateToggleKey('VALIDE')]: false }, 'VALIDE')).toBe(false)
+  expect(isStateOpen({ [stateToggleKey('VALIDE')]: false }, 'EN COURS')).toBe(true)
+  expect(isStateOpen({ [stateToggleKey('VALIDE')]: true }, 'VALIDE')).toBe(true)
 })
