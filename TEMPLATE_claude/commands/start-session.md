@@ -188,7 +188,9 @@ Task({
 
 ### Etape 4bis — Reprise du workflow interrompu (si `RESUME=1`)
 
-Les teammates viennent d'être respawnés : ils n'ont **aucun** souvenir du workflow. Le teamleader reconstitue l'état
+Les teammates viennent d'être respawnés : ils n'ont **aucun** souvenir du workflow. Un champ `template_update` en
+`pending` (mise à jour du template demandée entre deux lots, `agents/cdp.md` « Verrou de démarrage d'un lot ») : template
+désormais à jour → l'effacer et rouvrir le verrou normalement ; pas à jour → l'étape 1 a déjà reposé la question. Le teamleader reconstitue l'état
 avant tout ordre, puis reprend comme `/<type> resume <phase>` (`context/CDP_WORKFLOWS.md` §12 « Reprise après
 interruption ») :
 
