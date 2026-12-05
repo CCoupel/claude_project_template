@@ -602,6 +602,7 @@ Ce fichier est la source de vérité pour les commandes `status`, `resume`, `ski
     "team": ["dev-backend", "qa"],
     "valide": "GATE 2"
   },
+  "template_update": { "target": "v5.21.0", "status": "pending", "before": "LOT-3" },
   "lots": {
     "current": "LOT-2",
     "items": {
