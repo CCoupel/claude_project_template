@@ -167,10 +167,15 @@ export const buildPrs = (raw: RawPull[]): PullRow[] =>
 export const isGhPrCommand = (command: string) => /\bgh\s+pr\s+(create|merge|close|reopen|ready|edit)\b/.test(command)
 
 export const groupByPhase = (issues: Issue[]) =>
-  // Du plus avancé au moins avancé, le backlog (sans phase) en dernier.
-  [CLOSED, ...[...PHASES].reverse(), 'SANS PHASE']
+  // Dans l'ordre du workflow : le backlog (sans phase), puis PLANNING … DONE, les issues fermées en dernier.
+  ['SANS PHASE', ...PHASES, CLOSED]
     .map(phase => ({ phase, issues: issues.filter(i => i.phase === phase) }))
     .filter(g => g.issues.length > 0)
+
+/** Clé (dans les choix de dépliage) du groupe d'un état : commune à tous les lots, un clic replie l'état partout. */
+export const stateToggleKey = (phase: string) => `state|${phase}`
+/** Groupe d'état déplié ? Oui par défaut ; seul un repli explicite (`false`) le cache. */
+export const isStateOpen = (toggles: Record<string, boolean>, phase: string) => toggles[stateToggleKey(phase)] !== false
 
 export type LotStatus = 'livré' | 'à valider' | 'en cours' | 'à venir'
 export type LotUnit = { id: string; title: string; issues: Issue[]; status: LotStatus }
