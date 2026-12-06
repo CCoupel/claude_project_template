@@ -423,6 +423,23 @@ LOT-N+1 — DEV, mais aussi préparation : tests du `test-writer`, re-plan du `p
   Une validation intermédiaire se décide **au plan** (GATE 2 « Ajuster ») en découpant en deux lots.
   Le verrou complet (préconditions 1-5, validation humaine comprise) s'applique donc **entre lots parents**
   (`LOT-N` → `LOT-N+1`), le verrou allégé (QA `DONE`) **entre sous-lots** d'un même lot.
+- **Mise à jour du template entre deux lots parents** (jamais entre sous-lots, ni au premier lot juste après
+  `/start-session`, qui vient de vérifier) : verrou ouvert (préconditions 1-5), **avant le premier ordre de LOT-N+1**,
+  comparer `template_version.commit` de `project-config.json` au dernier tag du template (`gh api repos/<TEMPLATE_REPO>/tags`,
+  lecture seule, mêmes sources que `commands/start-session.md` étape 1 ; réseau absent → silencieux). Identique, ou
+  `template_update.declined` égal à ce tag → rien. Sinon `AskUserQuestion` : « Mise à jour du template disponible
+  (<tag connu> → <tag>) — la faire avant LOT-N+1 ? » — **Mettre à jour maintenant (Recommandé)** / **Pas pendant ce
+  milestone** / **Plus tard** (redemandé au prochain lot).
+  - *Maintenant* : 1) écrire `template_update: { "target": "<tag>", "status": "pending", "before": "LOT-N+1" }` dans
+    `workflow-state.json` (verrou toujours fermé : aucun ordre pour LOT-N+1) ; 2) lancer `/end-session` (tout est livré et
+    poussé : elle commite l'éventuel reste, nettoie et **ferme toute la team**, ce qui vaut attente de fin) ; 3) lancer
+    `/init-project` (option d, mises à jour) — il commite lui-même (`chore(claude): init-project`) ; 4) demander à
+    l'utilisateur de taper **`/clear` puis `/start-session`** (redémarrer la session si un mod a été mis à jour, `/clear` ne
+    le recharge pas) : le teamleader ne peut ni vider son contexte ni recharger un mod. `/start-session` reprend le
+    workflow (étape 4bis), constate le template à jour, efface `template_update` et rouvre le verrou : relais habituel,
+    puis LOT-N+1 démarre. Session fermée avant `/init-project` : `/start-session` repose sa propre question de mise à jour.
+  - *Pas pendant ce milestone* : consigner `template_update: { "declined": "<tag>" }` ; redemandé seulement si un tag plus
+    récent paraît. *Plus tard* : rien n'est consigné.
 - Un ordre de LOT-N+1 envoyé par erreur avant l'ouverture du verrou : l'annuler aussitôt (`SendMessage` « Annule
   <tâche> — LOT-N pas encore validé, reste IDLE ») et le signaler à l'utilisateur.
 
