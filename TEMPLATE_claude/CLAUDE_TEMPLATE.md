@@ -139,6 +139,11 @@ Contient : version courante, travail en cours (branche, phase, issues), décisio
   `navigate`) avant la question, **jamais** juste cités ; chemin exact aussi dans la question. URL = celle du serveur
   web du launcher (`browser_url`, `commands/context/MOCKUPS.md` 14.9), jamais `file://`. Chrome inaccessible : le dire,
   ne pas bloquer.
+- **Choix de maquette (GATE 2)** : relire `CDP_PHASES_PLAN_DEV.md` avant la question. Une question `M<n>` par maquette ;
+  option 1 = **« Décision et commentaires dans la maquette (Recommandé — option par défaut) »**, jamais les variantes
+  en options principales (la proposition du planner = option 2, les autres lettres via « Autre »). Lire le retour
+  **seulement après** la réponse, dans l'onglet ouvert : `javascript_tool` → `window.__mockupReport()`. Lecture
+  impossible : aucune décision, demander « Copier le rapport ».
 - **Résultat des tests** : lire le rapport **seulement après** la réponse de l'utilisateur (jamais pendant l'attente),
   dans l'onglet déjà ouvert, via `javascript_tool` → `window.__planTestReport()` (pas `get_page_text`, qui ignore
   l'état OK/KO).
