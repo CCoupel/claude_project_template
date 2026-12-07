@@ -502,6 +502,12 @@ Avant de poser la question `AskUserQuestion` d'un GATE où l'utilisateur valide 
    `CL_BROWSER_PATH_MAP`, repli `file://` par `browser.path_map`). Un seul onglet (le plan couvre tous les lots et issues du GATE) ; son **chemin absolu exact**
    est aussi donné dans la synthèse (repli : l'utilisateur ouvre le fichier lui-même). Sans accès à Chrome ou en cas d'échec : ne pas bloquer, le dire
    dans la synthèse. Ne jamais ouvrir de fichier hors du repo du projet.
+4. **État d'attente de validation — au `TEST-WRITER DONE`, jamais après la question** : dès le plan HTML livré, **avant**
+   `AskUserQuestion`, passer l'état au bon niveau (transition ancrée sur la livraison du plan, pas sur « question posée »
+   qu'on oublie) : GATE LOT d'un lot à issue `VALID-HUMAINE` → ordre `deployer` labels `→ LOT A VALIDER` + `LOT-N → ⏸ a valider`
+   et `milestone → ⏸ LOT-N a valider` (`context/GITHUB.md` §9.4b et table des états) ; GATE 4 → labels `→ A PUBLIER` (si
+   `issues.close_on` = `validation` et issues ouvertes) + `milestone → ⏸ a publier`. Lot auto-validé : aucune transition.
+   Séquence unique : `TEST-WRITER DONE` → ouverture Chrome (3) → ordre d'état (4, attendre `LABELS DONE`) → question.
 
 Aucune procédure manuelle pour le périmètre (tests 100 % automatisés) : le préciser dans la synthèse, sans ouverture.
 
