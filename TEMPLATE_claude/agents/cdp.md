@@ -490,7 +490,7 @@ suivi de « OK, valider le lot sans rapport » → confirmation explicite avant 
 Avant de poser la question `AskUserQuestion` d'un GATE où l'utilisateur valide en exécutant des tests
 (procédures manuelles `tests/procedures/<theme>/<lot>/*.md`, du lot ou du milestone — présentées sous forme de plan HTML), le CDP, dans cet ordre :
 
-0a. **Pré-jeu QA Chrome** (seulement si des scénarios `HUMAIN` portent `QA Chrome : oui`, `context/TEST_PLAN.md` §15.2c) — ordre `QA CHROME : <LOT-N|milestone>` à `qa`, attendre `QA DONE — chrome`. Un `ko` → pas de plan : `qa` ne fait que signaler le ko (pas d'`ISSUE REQUISE` de sa part) ; le CDP le traite lui-même comme un constat bloquant (`GITHUB.md` 2.3bis : issue existante, ou ordre `Issue : creer ...` à `deployer`), retour en DEV sur l'issue `#N`, nouveau QUALIF puis QA ; `ok` / `nt` → chemin du JSON transmis à l'étape suivante.
+0a. **Pré-jeu QA Chrome** (seulement si des scénarios `HUMAIN` portent `QA Chrome : oui`, `context/TEST_PLAN.md` §15.2c) — ordre `QA CHROME : <LOT-N|milestone>` à `qa`, attendre `QA DONE — chrome`. Un `ko` → pas de plan : `qa` ne fait que signaler le ko (pas d'`ISSUE REQUISE` de sa part) ; le CDP le traite lui-même comme un constat bloquant (`GITHUB.md` 2.3bis : issue existante, ou ordre `Issue : creer ...` à `deployer`), retour en DEV sur l'issue `#N`, nouveau QUALIF puis QA ; `ok` / `nt` → chemin du JSON transmis à l'étape suivante. **Dès le `QA DONE — chrome`, avant l'étape 0** : ordre `deployer` `Labels QA Chrome` (`+QA-CHROME` issues de la ligne `Issues : OK`, `-QA-CHROME` issues `KO`, `GITHUB.md` §9.14), attendre `LABELS DONE` (ligne `Issues` absente : `QA DONE` renvoyé à `qa`).
 0. **Plan HTML** — ordre `PLAN DE TEST` au `test-writer` (+ `QA Chrome : <chemin du JSON>` si l'étape 0a a eu lieu), attendre son `DONE` (chemin absolu du `.html`).
 1. **Synthèse de ce qu'il faut tester** — le plan HTML ci-dessus la porte ; dans le texte de la question, version courte (scénarios `HUMAIN` seulement ; les `AUTO` sont couverts par QA) : une ligne par scénario (nom + résultat attendu clé), prérequis et accès
    nécessaires, URL/binaire de la QUALIF. Jamais le document recopié en entier.
@@ -507,7 +507,11 @@ Avant de poser la question `AskUserQuestion` d'un GATE où l'utilisateur valide 
    qu'on oublie) : GATE LOT d'un lot à issue `VALID-HUMAINE` → ordre `deployer` labels `→ LOT A VALIDER` + `LOT-N → ⏸ a valider`
    et `milestone → ⏸ LOT-N a valider` (`context/GITHUB.md` §9.4b et table des états) ; GATE 4 → labels `→ A PUBLIER` (si
    `issues.close_on` = `validation` et issues ouvertes) + `milestone → ⏸ a publier`. Lot auto-validé : aucune transition.
-   Séquence unique : `TEST-WRITER DONE` → ouverture Chrome (3) → ordre d'état (4, attendre `LABELS DONE`) → question.
+   Séquence unique : `TEST-WRITER DONE` → ouverture Chrome (3) → ordre d'état (4, attendre `LABELS DONE`) → **contrôle d'état (5)** → question.
+5. **Contrôle d'état — jamais de question sans relecture** (`context/GITHUB.md` §9.15) : relire les labels réels du périmètre
+   (`gh issue list --json number,labels`) et les confronter à l'attendu (phase du GATE, `VALID-HUMAINE` §9.13, `QA-CHROME` §9.14).
+   Écart (ordre d'état oublié) → ordre correctif à `deployer` + `LABELS DONE` **avant** la question, consigné au compte rendu.
+   L'utilisateur n'a jamais à réclamer une mise à jour d'état : elle est un prérequis de chaque question de GATE.
 
 Aucune procédure manuelle pour le périmètre (tests 100 % automatisés) : le préciser dans la synthèse, sans ouverture.
 

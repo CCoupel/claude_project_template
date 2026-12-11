@@ -200,7 +200,7 @@ interruption ») :
      `git status --short` (travail non commité des teammates tués) ;
    - GitHub (ordre à `deployer`) : labels des issues du milestone — toute la machine d'états (`context/GITHUB.md` §9) :
      phase `PLANNING` / `PLAN A VALIDER` / `PRET` / `EN COURS` / `EN REVIEW` / `EN QA` / `LOT A VALIDER` / `VALIDE` /
-     `A PUBLIER` / `DONE`, plus `BLOQUE` et `VALID-HUMAINE` (superposés à la phase), et le lot (`LOT-N`) de chaque issue.
+     `A PUBLIER` / `DONE`, plus `BLOQUE`, `VALID-HUMAINE` et `QA-CHROME` (superposés à la phase), et le lot (`LOT-N`) de chaque issue.
 2. **Travail non commité** (arbre sale) : présenter le diff résumé (fichiers + agent probable), puis
    `AskUserQuestion` : `"Modifications non commitées laissées par l'interruption — que faire ?"` — options :
    **Commiter en WIP** (Recommandé) : commit `wip(<scope>): reprise après interruption` par `deployer` /
