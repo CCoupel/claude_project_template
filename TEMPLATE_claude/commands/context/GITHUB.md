@@ -543,7 +543,7 @@ l'utilisateur** (GATE), jamais seulement a l'envoi de l'ordre suivant : une issu
 
 **Label de lot (decoupage du milestone par le planner) :** `LOT-1`, `LOT-2`… — pose par le CDP (via `deployer`, ordre unique
 du GATE 2 avec `PRET`, §9.0 et §9.11) sur chaque issue de chaque lot, apres validation du plan (GATE 2). Ce n'est **pas** un label de phase : il se superpose a la
-phase, n'est jamais retire par une transition et reste jusqu'a la fin du milestone. Une issue appartient a un seul lot. **Label de validation humaine :** `VALID-HUMAINE` — pose par le CDP (via `deployer`, §9.13) sur chaque issue dont au moins un scenario de test est `HUMAIN`. Superpose a la phase, jamais retire par une transition ; son absence = issue auto-validable (la QA suffit). Un lot est « a validation humaine » si l'une de ses issues le porte.
+phase, n'est jamais retire par une transition et reste jusqu'a la fin du milestone. Une issue appartient a un seul lot. **Label de validation humaine :** `VALID-HUMAINE` — pose par le CDP (via `deployer`, §9.13) sur chaque issue dont au moins un scenario de test est `HUMAIN`. Superpose a la phase, jamais retire par une transition ; son absence = issue auto-validable (la QA suffit). Un lot est « a validation humaine » si l'une de ses issues le porte. **Label de pre-jeu Chrome :** `QA-CHROME` — pose par le CDP (via `deployer`, §9.14) sur chaque issue dont les scenarios `QA Chrome : oui` ont ete joues dans Chrome par `qa` sans `ko`. Superpose a la phase ; retire des que l'issue repart en DEV (`EN COURS` / `PLANNING`).
 
 Notation `LOT-N` ou, pour un sous-lot, `LOT-N.M` (le sous-lot est une unite de developpement — DEV, REVIEW, QA — enchainee sans validation utilisateur ; le lot parent `LOT-N` est l'unite de livraison — QUALIF, GATE LOT, push, CI, fermeture ; le panneau affiche le sous-lot sous son lot parent, dans l'ordre de livraison). La description du label porte l'objectif du lot (§9.11).
 
@@ -873,6 +873,7 @@ gh label edit "A VALIDER" --name "LOT A VALIDER" 2>/dev/null || true   # migrati
 gh label create "PLAN A VALIDER" --color "fbca04" --description "Plan rendu, en attente de validation utilisateur (GATE 2)"
 gh label create "LOT A VALIDER"  --color "f29513" --description "Lot en QUALIF, en attente de validation utilisateur (GATE LOT)"
 gh label create "A PUBLIER"      --color "d4c5f9" --description "Pret pour la PROD, en attente du Oui utilisateur (GATE 4)"
+gh label create "QA-CHROME"     --color "1d76db" --description "Scenarios HUMAIN pre-joues dans Chrome par la QA (sans ko)"
 gh label create "DONE"      --color "0e8a16" --description "Implementation validee (QA OK)"
 gh label create "BLOQUE"    --color "b60205" --description "Avancement bloque (cause en commentaire)"
 gh label create "ABANDONNE" --color "cfd3d7" --description "Abandonnee, ne sera pas traitee"
@@ -929,6 +930,8 @@ l'etat reel meme quand le teamleader attend (GATE, teammate parallele, lot en fi
 | REVIEW `DONE` — verdict OK | retirer `EN REVIEW` (`EN QA` seul) ; en mode sequentiel : `EN QA` (§9.3) |
 | REVIEW `DONE` — refus | `EN COURS`, retirer `EN REVIEW` et `EN QA` (§9.1) |
 | QA `DONE` — validee | `DONE` (§9.4), puis push et CI |
+| `QA DONE — chrome` (pre-jeu Chrome, sans `ko`) | `+QA-CHROME` sur les issues pre-jouees OK / N/T, `-QA-CHROME` sur les autres (§9.14), avant le plan HTML |
+| `QA DONE — chrome` avec `ko` | issue du `ko` : `EN COURS` (§9.1, `QA-CHROME` retire), retour DEV, nouveau QUALIF puis QA |
 | Lot deploye en QUALIF, question GATE LOT posee (lot a validation humaine) | `LOT A VALIDER` sur les issues du lot + `LOT-N → ⏸ a valider` et milestone `⏸ LOT-N a valider`, avant la question (§9.4b) ; lot auto-valide : aucun label |
 | Issue validee au GATE LOT | `VALIDE` (§9.4b) ; toutes les issues du lot `VALIDE` → milestone `▶ en cours — LOT-N valide`, puis push et CI (§9.5b) |
 | CI verte d'un lot (issues `VALIDE`) | `DONE` (§9.4b), puis fermeture (§9.5) |
@@ -947,8 +950,13 @@ L'ordre a `deployer` reste le meme (`SendMessage`, une ligne) et son `DONE` est 
 
 ### 9.13 Label `VALID-HUMAINE` (validation humaine requise)
 
-Source : ligne `Validation humaine` du `TEST-WRITER DONE` (`agents/test-writer.md`). Au retour du test-writer, le CDP
-envoie a `deployer` un ordre unique (`Labels validation humaine (GITHUB.md §9.13) : +VALID-HUMAINE #12 ; -VALID-HUMAINE #15`) ;
+Source : **les procedures** `tests/procedures/` (scenarios `HUMAIN`, colonne `Issues`), confrontees a la ligne `Validation humaine`
+du `TEST-WRITER DONE` (`agents/test-writer.md`). Au retour du test-writer, le CDP **deduit lui-meme** la liste des procedures
+(commande ci-dessous) et la compare a la ligne : **ecart** (issue en trop ou manquante) → il **ne corrige pas** de son cote, il
+renvoie le DONE au test-writer (« DONE non conforme aux procedures : attendu <#…>, indique <#…> — mettre en conformite ») et
+attend le DONE corrige. Conforme → ordre unique a `deployer`. **Sans test-writer** (`cadrage.test_writer == false`) : la liste
+deduite des procedures est la seule source (pas de ligne a comparer) ; issue du lot sans aucune procedure : aucune deduction
+possible, signalee au compte rendu (« LOT-N : #N sans procedure »). Ordre a `deployer` (`Labels validation humaine (GITHUB.md §9.13) : +VALID-HUMAINE #12 ; -VALID-HUMAINE #15`) ;
 `deployer` execute et rapporte `LABELS DONE`. Il recalcule a chaque nouveau `TEST-WRITER DONE` (correctif, re-decoupage §9.11) :
 ajout **et** retrait, pour que le label reflete toujours les procedures a jour.
 
@@ -975,3 +983,38 @@ Une issue du lot citee par un scenario `HUMAIN` sans le label (ou l'inverse) →
 d'auto-validation ni de question ; ordre correctif a `deployer` (§9.13, `+`/`-`), `LABELS DONE`, puis seulement
 le GATE LOT. Un `TEST-WRITER DONE` du lot sans ligne `Validation humaine` bloque de meme (DONE renvoye au test-writer).
 Le CDP consigne le controle au compte rendu : `Controle VALID-HUMAINE LOT-N : conforme (#217 #219 | aucune)`.
+
+### 9.14 Label `QA-CHROME` (pre-jeu Chrome des scenarios `HUMAIN`)
+
+Source : reponse `QA DONE — chrome` de `qa` (scope `chrome`, `agents/qa.md`), ligne `Issues : OK <#12 #15 | aucune> ; KO <#18 | aucune>` :
+issues dont **tous** les scenarios `QA Chrome : oui` joues sont `ok` / `nt` (OK) et issues avec au moins un `ko` (KO). Des
+reception, **avant** l'ordre `PLAN DE TEST` et toute autre action, le CDP envoie a `deployer` un ordre unique
+(`Labels QA Chrome (GITHUB.md §9.14) : +QA-CHROME #12 #15 ; -QA-CHROME #18`) et attend `LABELS DONE`. Un `ko` suit ensuite le
+traitement habituel (constat bloquant, retour DEV, §9.1) ; l'issue repartie en DEV perd `QA-CHROME`, qui est repose
+au prochain `QA DONE — chrome` (ordre recalcule a chaque pre-jeu : ajout **et** retrait). Une issue sans scenario
+`QA Chrome : oui` ne porte jamais ce label.
+
+```bash
+gh label create "QA-CHROME" --color "1d76db" --description "Scenarios HUMAIN pre-joues dans Chrome par la QA (sans ko)"   # si absent
+gh issue edit <numero> --add-label "QA-CHROME"
+gh issue edit <numero> --remove-label "QA-CHROME"
+```
+
+**Controle de coherence** (meme logique que §9.13, avant le GATE) : issues citees par un scenario
+`QA Chrome : oui` — `grep -rh '^\*\*Validation\*\* : HUMAIN — \*\*QA Chrome\*\* : oui' tests/procedures/ | grep -o '#[0-9]\+' | sort -u` —
+confrontees aux issues du lot portant `QA-CHROME` ; une issue pre-jouee OK sans le label : ordre correctif a `deployer`.
+
+### 9.15 Controle d'etat avant chaque question de GATE (anti-oubli)
+
+Le CDP applique le tableau « Moment des transitions » (§9.12) a **chaque** evenement ; le controle suivant rattrape un
+oubli sans que l'utilisateur ait a le demander. **Juste avant tout `AskUserQuestion` de GATE** (GATE 2, GATE LOT, GATE 4)
+et avant tout ordre DEV de lot, il relit l'etat reel :
+
+```bash
+gh issue list --milestone "<milestone>" --state all --json number,labels --jq '.[]|"#\(.number) \([.labels[].name]|join(","))"'
+```
+
+Attendu : phase conforme a l'etape (`PLAN A VALIDER` au GATE 2, `LOT A VALIDER` au GATE LOT d'un lot a validation humaine,
+`A PUBLIER` au GATE 4…), `VALID-HUMAINE` conforme aux procedures (§9.13), `QA-CHROME` conforme au dernier pre-jeu (§9.14).
+Ecart → ordre correctif a `deployer` (`LABELS DONE` attendu) **avant** la question ; le CDP consigne
+`Controle d'etat <GATE> : conforme` (ou l'ecart corrige) au compte rendu.

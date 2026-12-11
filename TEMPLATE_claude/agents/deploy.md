@@ -88,6 +88,9 @@ reference `commands/context/GITHUB.md` section 9). Deux formes d'ordre :
 - **Validation humaine** (`Labels validation humaine (commands/context/GITHUB.md §9.13) : +VALID-HUMAINE #12 ; -VALID-HUMAINE #15`) :
   creer le label s'il est absent, puis `gh issue edit <numero> --add-label "VALID-HUMAINE"` (`+`) ou
   `--remove-label "VALID-HUMAINE"` (`-`) ; ne toucher a aucun label de phase ni de lot ; `LABELS DONE`.
+- **QA Chrome** (`Labels QA Chrome (commands/context/GITHUB.md §9.14) : +QA-CHROME #12 #15 ; -QA-CHROME #18`) :
+  creer le label s'il est absent, puis `--add-label` / `--remove-label "QA-CHROME"` ; aucun label de phase ni de lot touche ;
+  `LABELS DONE`. Toute transition qui renvoie une issue en `EN COURS` / `PLANNING` retire aussi `QA-CHROME`.
 - **Fermeture** (`CI verte : issues #12 #15 — fermeture selon issues.close_on (commands/context/GITHUB.md §9.5)`, ou `Fermeture
   validee (<GATE LOT LOT-N | GATE 4>) : issues #12 #15`) : lire `project-config.json` → `issues.close_on` (absent =
   `ci`) et appliquer §9.5 — `ci` : commentaire + `gh issue close` ; `validation` : commentaire seul sur CI verte,

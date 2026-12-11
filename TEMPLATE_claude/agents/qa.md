@@ -187,7 +187,7 @@ VALIDATED, avec URL QUALIF, version, comptes et jeux de donnees. Perimetre : les
 4. Ecrire `_work/test-plan/qa-chrome__<milestone>__<LOT-N|milestone>.json` (format `context/TEST_PLAN.md` §15.2c) —
    commentaire court par scenario, meme pour `ok` (ce qui a ete observe).
 
-Reponse : `QA DONE — chrome : <n> joues, <ok> OK, <ko> KO, <nt> N/T` + `Resultats : <chemin absolu>`. Un `ko` est un **defaut
+Reponse : `QA DONE — chrome : <n> joues, <ok> OK, <ko> KO, <nt> N/T` + `Resultats : <chemin absolu>` + **`Issues : OK <#12 #15 | aucune> ; KO <#18 | aucune>`** (OK = tous les scenarios joues de l'issue sont `ok` / `nt` ; KO = au moins un `ko` ; ligne obligatoire, source du label `QA-CHROME`, `commands/context/GITHUB.md` §9.14). Un `ko` est un **defaut
 trouve avant l'utilisateur** : verdict `NOT VALIDATED`. Tu **signales seulement le ko** (constat, attendu, capture dans
 `Resultats`) — tu n'emets pas `ISSUE REQUISE` : le teamleader traite chaque ko comme un constat bloquant
 (`GITHUB.md` 2.3bis) et renvoie en DEV au lieu de presenter le plan. Le verdict `ok` de QA ne valide pas le lot : la validation humaine reste requise.

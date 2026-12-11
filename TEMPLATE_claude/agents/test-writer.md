@@ -28,7 +28,8 @@ SendMessage({ to: "team-lead", content: "TEST-WRITER DONE\nVerdict : <OK|OK AVEC
 la liste des issues du lot (sous-lots compris) couvertes par **au moins un** scenario `HUMAIN` de `tests/procedures/`
 (colonne `Issues` des scenarios, procedures a jour apres ton commit), ou `aucune` si tous leurs scenarios sont `AUTO`.
 Jamais en texte libre (« procedure humaine a jouer… ») ni omise : un `DONE` sans cette ligne est incomplet et te sera
-renvoye.
+renvoye. Le teamleader **deduit** la meme liste des procedures et la compare a ta ligne : un ecart te renvoie le `DONE`
+(« attendu <#…>, indique <#…> ») — mets ligne et procedures en conformite (colonne `Issues` des scenarios `HUMAIN`).
 
 Ordre `PLAN DE TEST : <LOT-N|milestone>` (tâche distincte, voir « Tâche PLAN DE TEST ») : réponse
 `TEST-WRITER DONE` avec `Verdict :` / `Conformité :` et la ligne `Plan : <chemin absolu du .html>`.

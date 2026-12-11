@@ -126,7 +126,9 @@ SendMessage({ to: "test-writer", content: "
 " })
 
 |-- Chaque TEST-WRITER DONE (ici ou en Batch 1 de la Phase Dev), avant tout autre ordre :
-|     lire sa ligne « Validation humaine : <#num … | aucune> » (absente/texte libre -> DONE renvoyé, rien déduit)
+|     déduire les issues HUMAIN de tests/procedures/ (GITHUB.md §9.13), comparer à sa ligne « Validation humaine : <#num … | aucune> »
+|     (absente/texte libre ou écart avec les procédures -> DONE renvoyé au test-writer pour mise en conformité)
+|     sans test-writer (cadrage.test_writer == false) : la déduction depuis les procédures fait foi
 |     SendMessage({ to: "deployer", content: "Labels validation humaine (GITHUB.md §9.13) : +VALID-HUMAINE #217 #219 ; -VALID-HUMAINE #215" })
 |     attendre LABELS DONE   // ordre envoyé même si « aucune » (retraits éventuels)
 |-- qa_parallelizable != false (défaut) :

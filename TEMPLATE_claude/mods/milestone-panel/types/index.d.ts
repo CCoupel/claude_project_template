@@ -10,6 +10,8 @@ export type Issue = {
   isBlocked: boolean
   /** Label `VALID-HUMAINE` : validation humaine requise. */
   needsHuman: boolean
+  /** Label `QA-CHROME` : scénarios `HUMAIN` pré-joués dans Chrome par la QA (sans ko). */
+  chromeChecked: boolean
   isClosed: boolean
 }
 export type MilestoneRow = { title: string; open: number; closed: number }
