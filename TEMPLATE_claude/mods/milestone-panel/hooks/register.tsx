@@ -434,7 +434,7 @@ export const register: Register = (on, options) => {
     // issues groupées par état (du plus avancé au moins avancé). Une ligne de lot est un Button : clic (souris active,
     // terminal plein écran), ou focus du panneau puis ↑↓ et Entrée, la déplie / replie. Par défaut seuls l'unité en cours et son lot parent sont dépliés.
     const parentOf = (id: string) => id.replace(/\.\d+$/, '')
-    // Largeur affichée : 👤 et ⛔ prennent deux colonnes.
+    // Largeur affichée : 👤, 🌐 et ⛔ prennent deux colonnes.
     const cols = (t: string) => [...t].reduce((n, ch) => n + ((ch.codePointAt(0) ?? 0) > 0xffff || ch === '⛔' ? 2 : 1), 0)
     const fit = (t: string, n: number) => {
       if (cols(t) <= n) return t + ' '.repeat(n - cols(t))
@@ -473,7 +473,7 @@ export const register: Register = (on, options) => {
         const open = isStateOpen(toggles, g.phase)
         const flip = () => void update($, expanded, t => ({ ...(t ?? {}), [key]: (t ?? {})[key] === false }))
         const name = (first: boolean) => (first ? stateName(g.phase).padEnd(SW) : ' '.repeat(SW))
-        const flags = `${g.issues.some(i => i.isBlocked) ? ' ⛔' : ''}${g.issues.some(i => i.needsHuman && !i.isClosed) ? ' 👤' : ''}`
+        const flags = `${g.issues.some(i => i.isBlocked) ? ' ⛔' : ''}${g.issues.some(i => i.needsHuman && !i.isClosed) ? ' 👤' : ''}${g.issues.some(i => i.chromeChecked && !i.isClosed) ? ' 🌐' : ''}`
         if (!open)
           return [(
             <Button key={`st:${kp}:${g.phase}`} plain onPress={flip}>
@@ -493,7 +493,7 @@ export const register: Register = (on, options) => {
               <Text bold color={phaseColor(g.phase)}>{name(k === 0)}</Text>
               <Text dimColor>{' : '}</Text>
               <Text color={i.isBlocked ? 'red' : undefined} dimColor={i.isClosed}>
-                {`${i.isBlocked ? '⛔' : ''}${i.needsHuman ? '👤' : ''}#${i.number} ${i.title}`}
+                {`${i.isBlocked ? '⛔' : ''}${i.needsHuman ? '👤' : ''}${i.chromeChecked ? '🌐' : ''}#${i.number} ${i.title}`}
               </Text>
             </Text>
           )
@@ -516,8 +516,9 @@ export const register: Register = (on, options) => {
         const byDefault = isExpanded(node, unitNow, {})
         const [glyph, color] = ICON[node.status]
         const human = node.issues.some(i => i.needsHuman && !i.isClosed) ? '👤' : ''
+        const chrome = node.issues.some(i => i.chromeChecked && !i.isClosed) ? '🌐' : ''
         const blocked = !opened && node.issues.some(i => i.isBlocked) ? '⛔' : ''
-        const text = `${label}${human}${blocked}${node.title ? `  ${node.title}` : ''}`
+        const text = `${label}${human}${chrome}${blocked}${node.title ? `  ${node.title}` : ''}`
         const isCur = !!unitNow && (node.id === unitNow.id || node.id === parentOf(unitNow.id))
         const k = prefix + node.id
         return (

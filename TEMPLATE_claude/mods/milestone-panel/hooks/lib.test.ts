@@ -46,6 +46,15 @@ test('label VALID-HUMAINE : validation humaine requise', () => {
   expect(v.issues.map(i => i.needsHuman)).toEqual([true, false])
 })
 
+test('label QA-CHROME : scénarios pré-joués dans Chrome', () => {
+  const issues = [
+    { number: 1, title: 'a', labels: lab('LOT A VALIDER', 'LOT-1', 'VALID-HUMAINE', 'QA-CHROME'), milestone: { title: 'v1.3.0' } },
+    { number: 2, title: 'b', labels: lab('LOT A VALIDER', 'LOT-1', 'VALID-HUMAINE'), milestone: { title: 'v1.3.0' } },
+  ]
+  const v = buildView(ms, issues, 1)
+  expect(v.issues.map(i => i.chromeChecked)).toEqual([true, false])
+})
+
 test('aucun milestone en cours : liste triée par progression puis par version', () => {
   const v = buildView(ms, [], 1)
   expect(v.current).toBe(null)
