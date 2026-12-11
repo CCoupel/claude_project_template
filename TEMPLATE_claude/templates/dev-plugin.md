@@ -149,8 +149,9 @@ describe('doSomething command', () => {
 # Build
 {BUILD_CMD}
 
-# Tests
-{TEST_CMD}
+# Tests — boucle DEV : seulement les tests lies a tes fichiers modifies
+# (`commands.test_related` / `commands.test_targeted`) ; suite complete ({TEST_CMD}) = QA + CI,
+# context/TEST_PLAN.md 15.10
 
 # Linter
 npm run lint

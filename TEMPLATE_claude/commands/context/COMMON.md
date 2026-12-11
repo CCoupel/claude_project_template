@@ -84,8 +84,11 @@ Utiliser la commande de verification documentee dans le `CLAUDE.md` du projet (s
 
 ### 4.1 Tests Unitaires
 
+Suite complète : **réservée à `qa` et à la CI** (garantie). Les `dev-*` ne lancent que les tests liés à leurs
+fichiers modifiés (`commands.test_related` / `commands.test_targeted`, `context/TEST_PLAN.md` 15.10).
+
 ```bash
-{TEST_CMD}
+{TEST_CMD}   # suite complète — QA / CI uniquement
 ```
 
 ### 4.2 Rapport de Couverture
