@@ -250,7 +250,10 @@ module pytest-xdist) : une unité monolithique sérialise toute la suite.
 | `test-writer` | Ses propres fichiers de test : compilation, puis RED attendu (ou vert si le code existe déjà) | Les suites de l'équipe |
 | `qa` | Les suites complètes, par lot (15.9), avec `-race`/`-count=1`, build, audits ; tient le journal (15.6) | — |
 | `deployer` | `smoke` (15.2) | Toute autre suite |
+| CI (pipeline) | La suite complète, à chaque push/PR : **garantie finale** indépendante des agents | — |
 
+- **Seuls `qa` (en cours de milestone) et la CI (garantie à la livraison) jouent la suite complète.** Ni `dev-*`, ni
+  `test-writer`, ni le teamleader ne la lancent.
 - Une suite complète tourne **une fois par arbre git** (journal 15.6) et jamais deux en même temps sur le même
   dépôt (CPU partagé, fichiers de travail communs).
 - Un `dev-*` qui soupçonne un effet de bord large (refactoring transverse, contrat partagé) l'écrit dans son DONE
