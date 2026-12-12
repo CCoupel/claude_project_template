@@ -246,12 +246,14 @@ module pytest-xdist) : une unité monolithique sérialise toute la suite.
 
 | Agent | Lance | Ne lance jamais |
 |-------|-------|-----------------|
-| `dev-*` | Tests liés à ses fichiers modifiés : `commands.test_related` (`{FILES}` = fichiers source modifiés — ex. `npx vitest related --run {FILES}`), sinon `commands.test_targeted` sur les paquets/dossiers touchés (`go test ./internal/foo -run <Motif>`, `pytest tests/foo -k <motif>`). Go : sans `-race`, sauf si le code touché est concurrent | La suite complète, même « pour vérifier » |
-| `test-writer` | Ses propres fichiers de test : compilation, puis RED attendu (ou vert si le code existe déjà) | Les suites de l'équipe |
-| `qa` | Les suites complètes, par lot (15.9), avec `-race`/`-count=1`, build, audits ; tient le journal (15.6) | — |
+| `dev-*` | Tests liés à ses fichiers modifiés : `commands.test_related` (`{FILES}` = fichiers source modifiés — ex. `npx vitest related --run {FILES}`), sinon `commands.test_targeted` sur les paquets/dossiers touchés (`go test ./internal/foo -run <Motif>`, `pytest tests/foo -k <motif>`). Go : sans `-race`, sauf si le code touché est concurrent | La suite complète, même « pour vérifier » ; les scénarios `QA Chrome : oui` (pré-jeu Chrome, réservé à `qa`) |
+| `test-writer` | Ses propres fichiers de test : compilation, puis RED attendu (ou vert si le code existe déjà) | Les suites de l'équipe ; les scénarios `QA Chrome : oui` |
+| `qa` | Les suites complètes, par lot (15.9), avec `-race`/`-count=1`, build, audits ; tient le journal (15.6). Scope `chrome` : seule à jouer les scénarios `QA Chrome : oui` dans Chrome (15.2c), après QUALIF | — |
 | `deployer` | `smoke` (15.2) | Toute autre suite |
 | CI (pipeline) | La suite complète, à chaque push/PR : **garantie finale** indépendante des agents | — |
 
+- Les scénarios `HUMAIN` (`tests/procedures/`, dont `QA Chrome : oui`) sont des procédures `.md` : hors `{TEST_CMD}` et hors CI,
+  jamais comptés dans une suite automatisée ; leur pré-jeu Chrome est un scope `qa` distinct (15.2c).
 - **Seuls `qa` (en cours de milestone) et la CI (garantie à la livraison) jouent la suite complète.** Ni `dev-*`, ni
   `test-writer`, ni le teamleader ne la lancent.
 - Une suite complète tourne **une fois par arbre git** (journal 15.6) et jamais deux en même temps sur le même

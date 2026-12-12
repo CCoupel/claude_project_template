@@ -160,7 +160,7 @@ Apres le build, verifier que le serveur demarre correctement :
 | Deployer | DEPLOY agent |
 | Incrementer y (version minor) | PLAN agent |
 | Incrementer a (version de build) | DEPLOY agent |
-| Executer les tests E2E et la suite complete | QA agent |
+| Executer les tests E2E, la suite complete et le pre-jeu Chrome (`QA Chrome : oui`) | QA agent |
 | Ecrire les scenarios E2E et les tests de specification | TEST-WRITER agent |
 
 ---
