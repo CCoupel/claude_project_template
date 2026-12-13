@@ -101,7 +101,7 @@ export const buildView = (
     lotLabel: lotLabelOf(i),
     isBlocked: !isClosed && i.labels.some(l => l.name === 'BLOQUE'),
     needsHuman: i.labels.some(l => l.name === 'VALID-HUMAINE'),
-    chromeChecked: i.labels.some(l => l.name === 'QA-CHROME'),
+    agentChecked: i.labels.some(l => l.name === 'QA-AGENT' || l.name === 'QA-CHROME'), // QA-CHROME : ancien nom, milestones en cours
     isClosed,
   })
   const issues: Issue[] = current

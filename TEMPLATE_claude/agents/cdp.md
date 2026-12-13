@@ -145,7 +145,7 @@ Après réception d'un `[AGENT] DONE` :
    - `DONE` sans ces lignes → rapport invalide : le renvoyer (inline, une ligne) — ne pas compenser en lisant le fichier.
    - **Exception — messages utilitaires / de service**, dispensés de ces lignes (`TEAMMATES_PROTOCOL.md` section 3) :
      `ISSUE DONE`, `LABELS FAILED`, `BRANCHES DONE`, `CLEANUP DONE`, `CLEANUP SELF DONE`, `PR DONE`, `QA DONE — session` /
-     `QA DONE — chrome`. Les traiter selon « Réception des messages de service » ci-dessous, sans les renvoyer.
+     `QA DONE — agent`. Les traiter selon « Réception des messages de service » ci-dessous, sans les renvoyer.
 2. **Ouvrir le fichier** (`Rapport :` ou `Handoff :`, jamais le code — SHA = validation déléguée au code-reviewer)
    **seulement si** : `KO` ou `OK AVEC RÉSERVES`, écart déclaré, `BLOQUE`/`FAILED`, incohérence entre le `DONE` et
    ce que tu sais (contrats, plan, autre agent), ou **préparation d'un GATE utilisateur** (règle gate ci-dessous).
@@ -179,7 +179,7 @@ Messages dispensés de `Verdict`/`Conformité` (ci-dessus) — que faire à la r
 
 | Message | Émetteur | Action du teamleader |
 |---|---|---|
-| `[NOM] ISSUE REQUISE` | tout teammate (QA, review, dev) | Procédure `commands/context/GITHUB.md` §2.3bis : vérifier le constat, chercher doublons / incohérences, puis rattacher à une issue existante ou ordonner à `deployer` `Issue : creer ...` ; répondre au teammate par l'ordre `#N`. Bloquant : le lot reste bloqué jusqu'à résolution ; non bloquant : le teammate poursuit. Un `ko` de `QA DONE — chrome` est traité comme un `ISSUE REQUISE` bloquant que le CDP se génère (qa n'en émet pas). |
+| `[NOM] ISSUE REQUISE` | tout teammate (QA, review, dev) | Procédure `commands/context/GITHUB.md` §2.3bis : vérifier le constat, chercher doublons / incohérences, puis rattacher à une issue existante ou ordonner à `deployer` `Issue : creer ...` ; répondre au teammate par l'ordre `#N`. Bloquant : le lot reste bloqué jusqu'à résolution ; non bloquant : le teammate poursuit. Un `ko` de `QA DONE — agent` est traité comme un `ISSUE REQUISE` bloquant que le CDP se génère (qa n'en émet pas). |
 | `ISSUE DONE : #N <url>` | `deployer` | Transmettre `#N` au teammate demandeur (ordre `#N`), ajouter l'issue à `ISSUE_NUMS[]` et au compte des issues créées du rapport de lot / GATE. |
 | `LABELS FAILED` | `deployer` | Aucun label posé : corriger l'ordre selon le motif et le renvoyer ; ne pas avancer de phase. |
 | `CLEANUP SELF DONE` | tout teammate (sur `CLEANUP SELF`) | Noter l'agent comme purgé ; conserver ses `CLEANUP MANIFEST` pour les joindre à l'ordre `CLEANUP` de `deployer` (G+) ; attendre tous les agents actifs avant la passe globale. |
@@ -345,7 +345,8 @@ ses scénarios est `HUMAIN` (ou si rien n'est marqué : sens sûr) ; elle porte 
   confrontées aux labels `VALID-HUMAINE` du lot ; un écart (ou un `TEST-WRITER DONE` sans ligne `Validation humaine`)
   bloque le GATE LOT, auto-validation comprise, jusqu'à l'ordre correctif (`commands/context/GITHUB.md` §9.13).
 - **GATE LOT, aucune issue du lot en `VALID-HUMAINE`** : pas de question ni d'ouverture Chrome. Le lot est validé
-  par le verdict `qa` (qui a joué les scénarios `AUTO` en automatisé). Le CDP consigne dans son compte rendu
+  par le verdict `qa` (qui a joué les scénarios `AUTO` en automatisé **et** les scénarios `AGENT` : scope `agent` `QA DONE — agent` sans `ko`
+  obligatoire avant l'auto-validation, avec le même contrôle des prérequis que l'étape 0a). Le CDP consigne dans son compte rendu
   « Lot LOT-N auto-valide (aucun scenario HUMAIN) » et enchaîne : push, CI, fermeture des issues, lot suivant.
 - **GATE LOT, au moins une issue en `VALID-HUMAINE`** : GATE LOT classique, avec la présentation ci-dessous
   limitée aux scénarios `HUMAIN`. **Avant la question**, ordre à `deployer` : issues du lot → `LOT A VALIDER`,
@@ -468,7 +469,7 @@ non modifiable.
 **Ordre strict : jamais de lecture avant la réponse.** L'utilisateur teste pendant que `AskUserQuestion` est en attente ;
 le CDP ne lit pas l'onglet pour préparer la question. Options de Q1 (fixes, indépendantes du rapport) :
 « Plan mis à jour, conclure d'après mon rapport (Recommandé — option par défaut) » / « OK, valider le lot sans rapport » / « KO, refuser »
-(écart décrit dans « Autre »). « Plan mis à jour » = l'utilisateur a complété le plan dans Chrome (résultats, commentaires, reprises de QA). Après « Plan mis à jour » : lire le rapport dans l'onglet ouvert par le CDP (même `tabId`) : `mcp__claude-in-chrome__javascript_tool` avec l'expression
+(écart décrit dans « Autre »). « Plan mis à jour » = l'utilisateur a complété le plan dans Chrome (résultats, commentaires). Après « Plan mis à jour » : lire le rapport dans l'onglet ouvert par le CDP (même `tabId`) : `mcp__claude-in-chrome__javascript_tool` avec l'expression
 `window.__planTestReport()` (renvoie le rapport Markdown complet : OK / KO / N/T / pas fait + commentaires) — pas `get_page_text`/`read_page`, qui
 ne rendent pas l'état des boutons ni le texte des zones de commentaire ; fonction absente (plan ancien) : lire le DOM
 (`tr.sc` → bouton `.rs button[class^=on-]`, `textarea[data-c]`) ;
@@ -490,9 +491,9 @@ suivi de « OK, valider le lot sans rapport » → confirmation explicite avant 
 Avant de poser la question `AskUserQuestion` d'un GATE où l'utilisateur valide en exécutant des tests
 (procédures manuelles `tests/procedures/<theme>/<lot>/*.md`, du lot ou du milestone — présentées sous forme de plan HTML), le CDP, dans cet ordre :
 
-0a. **Pré-jeu QA Chrome** (seulement si des scénarios `HUMAIN` portent `QA Chrome : oui`, `context/TEST_PLAN.md` §15.2c) — ordre `QA CHROME : <LOT-N|milestone>` à `qa`, attendre `QA DONE — chrome`. Un `ko` → pas de plan : `qa` ne fait que signaler le ko (pas d'`ISSUE REQUISE` de sa part) ; le CDP le traite lui-même comme un constat bloquant (`GITHUB.md` 2.3bis : issue existante, ou ordre `Issue : creer ...` à `deployer`), retour en DEV sur l'issue `#N`, nouveau QUALIF puis QA ; `ok` / `nt` → chemin du JSON transmis à l'étape suivante. **Dès le `QA DONE — chrome`, avant l'étape 0** : ordre `deployer` `Labels QA Chrome` (`+QA-CHROME` issues de la ligne `Issues : OK`, `-QA-CHROME` issues `KO`, `GITHUB.md` §9.14), attendre `LABELS DONE` (ligne `Issues` absente : `QA DONE` renvoyé à `qa`).
-0. **Plan HTML** — ordre `PLAN DE TEST` au `test-writer` (+ `QA Chrome : <chemin du JSON>` si l'étape 0a a eu lieu), attendre son `DONE` (chemin absolu du `.html`).
-1. **Synthèse de ce qu'il faut tester** — le plan HTML ci-dessus la porte ; dans le texte de la question, version courte (scénarios `HUMAIN` seulement ; les `AUTO` sont couverts par QA) : une ligne par scénario (nom + résultat attendu clé), prérequis et accès
+0a. **Jeu QA des scénarios `AGENT`** (seulement s'il en existe dans le périmètre, `context/TEST_PLAN.md` §15.2c) — **d'abord le contrôle des prérequis** : rassembler les `Prérequis` / `Outils` des scénarios `AGENT` (session Chrome du bon rôle, contexte `kubectl`, comptes, données) et vérifier qu'ils sont disponibles ; **un prérequis manquant est signalé tout de suite à l'utilisateur** (quoi, pour quels scénarios) et on attend, sans lancer le jeu. Puis ordre `QA AGENT : <LOT-N|milestone>` à `qa`, attendre `QA DONE — agent`. Un `ko` → pas de plan : `qa` ne fait que signaler le ko (pas d'`ISSUE REQUISE` de sa part) ; le CDP le traite lui-même comme un constat bloquant (`GITHUB.md` 2.3bis : issue existante, ou ordre `Issue : creer ...` à `deployer`), retour en DEV sur l'issue `#N`, nouveau QUALIF puis QA ; `ok` / `nt` → chemin du JSON transmis à l'étape suivante (un `nt` sur un `AGENT` : le signaler, scénario peut-être à requalifier `HUMAIN`). **Dès le `QA DONE — agent`, avant l'étape 0** : ordre `deployer` `Labels QA Agent` (`+QA-AGENT` issues de la ligne `Issues : OK`, `-QA-AGENT` issues `KO`, `GITHUB.md` §9.14), attendre `LABELS DONE` (ligne `Issues` absente : `QA DONE` renvoyé à `qa`).
+0. **Plan HTML** — ordre `PLAN DE TEST` au `test-writer` (+ `QA Agent : <chemin du JSON>` si l'étape 0a a eu lieu), attendre son `DONE` (chemin absolu du `.html`).
+1. **Synthèse de ce qu'il faut tester** — le plan HTML ci-dessus la porte ; dans le texte de la question, version courte (scénarios `HUMAIN` seulement ; les `AUTO` et `AGENT` sont couverts par QA) : une ligne par scénario (nom + résultat attendu clé), prérequis et accès
    nécessaires, URL/binaire de la QUALIF. Jamais le document recopié en entier.
 2. **Chemin du document de tests** : chemin absolu exact du **plan HTML** (et du rapport QA), rappelé aussi dans le
    texte de la question. Les procédures `.md` ne sont pas listées comme documents à ouvrir.
@@ -509,7 +510,7 @@ Avant de poser la question `AskUserQuestion` d'un GATE où l'utilisateur valide 
    `issues.close_on` = `validation` et issues ouvertes) + `milestone → ⏸ a publier`. Lot auto-validé : aucune transition.
    Séquence unique : `TEST-WRITER DONE` → ouverture Chrome (3) → ordre d'état (4, attendre `LABELS DONE`) → **contrôle d'état (5)** → question.
 5. **Contrôle d'état — jamais de question sans relecture** (`context/GITHUB.md` §9.15) : relire les labels réels du périmètre
-   (`gh issue list --json number,labels`) et les confronter à l'attendu (phase du GATE, `VALID-HUMAINE` §9.13, `QA-CHROME` §9.14).
+   (`gh issue list --json number,labels`) et les confronter à l'attendu (phase du GATE, `VALID-HUMAINE` §9.13, `QA-AGENT` §9.14).
    Écart (ordre d'état oublié) → ordre correctif à `deployer` + `LABELS DONE` **avant** la question, consigné au compte rendu.
    L'utilisateur n'a jamais à réclamer une mise à jour d'état : elle est un prérequis de chaque question de GATE.
 

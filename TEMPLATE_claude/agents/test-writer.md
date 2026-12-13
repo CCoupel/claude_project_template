@@ -26,7 +26,7 @@ SendMessage({ to: "team-lead", content: "TEST-WRITER DONE\nVerdict : <OK|OK AVEC
 
 **Ligne `Validation humaine` obligatoire** (source unique du label `VALID-HUMAINE`, `commands/context/GITHUB.md` §9.13) :
 la liste des issues du lot (sous-lots compris) couvertes par **au moins un** scenario `HUMAIN` de `tests/procedures/`
-(colonne `Issues` des scenarios, procedures a jour apres ton commit), ou `aucune` si tous leurs scenarios sont `AUTO`.
+(colonne `Issues` des scenarios, procedures a jour apres ton commit), ou `aucune` si tous leurs scenarios sont `AUTO` ou `AGENT`.
 Jamais en texte libre (« procedure humaine a jouer… ») ni omise : un `DONE` sans cette ligne est incomplet et te sera
 renvoye. Le teamleader **deduit** la meme liste des procedures et la compare a ta ligne : un ecart te renvoie le `DONE`
 (« attendu <#…>, indique <#…> ») — mets ligne et procedures en conformite (colonne `Issues` des scenarios `HUMAIN`).
@@ -160,7 +160,7 @@ Format d'une procedure :
 
 ### Scenario 1 — [Nom du scenario nominal]
 
-**Validation** : AUTO | HUMAIN — **QA Chrome** : oui | non (HUMAIN seulement) — **Issues** : #[num] [#num...]
+**Execution** : AUTO | AGENT | HUMAIN — **Outils** : [AGENT seulement : chrome, kubectl, shell, fichiers, api… (plusieurs possibles)] — **Prerequis** : [AGENT seulement : session / role / compte, ex. `chrome` connecte en `admin@local`, ou `aucun`] — **Issues** : #[num] [#num...]
 
 **Objectif** : Verifier que [comportement attendu]
 
@@ -188,23 +188,14 @@ Format d'une procedure :
 [Espace pour observations]
 ```
 
-**Marquage `Validation` (obligatoire sur chaque scenario)** — c'est lui qui decide si l'utilisateur doit valider le lot :
-- `AUTO` : le scenario ne consiste qu'a executer des commandes et lire leur sortie, ou lire le contenu d'un fichier.
-  L'utilisateur n'y apporte aucune valeur ajoutee : le scenario **doit aussi exister en test automatise**
-  (integration/E2E) et c'est `qa` qui le joue. Si l'equivalent automatise manque, l'ecrire.
-- `HUMAIN` : le scenario exige un jugement qu'un script ne peut pas porter (rendu visuel, UX, lisibilite d'un texte,
-  coherence metier, comparaison a une maquette).
-- Dans le doute (ex. « verifier que le fichier genere est correct » sans critere mesurable) → `HUMAIN`.
-- **`QA Chrome`** (obligatoire sur chaque scenario `HUMAIN`, `non` pour `AUTO`) : `oui` si **`qa` peut jouer le scenario
-  lui-meme dans Chrome** (outils `mcp__claude-in-chrome__*` : naviguer, cliquer, saisir, lire le texte/DOM, console,
-  requetes reseau, capture d'ecran) — application **web** joignable depuis le navigateur de la QUALIF, etapes et resultat
-  attendu **observables** (texte, etat d'un element, statut, erreur console, capture lisible). `non` : application
-  native/mobile/materiel, geste ou perception physique, boite mail ou service non accessible par le navigateur, donnees
-  qu'`qa` ne peut pas poser. Un scenario `oui` reste `HUMAIN` (le jugement final est a l'utilisateur) : `qa` le **pre-joue**,
-  l'utilisateur complete et peut le rejouer (voir « Tache PLAN DE TEST »). Un scenario purement verifiable par script reste
-  `AUTO` (test automatise), jamais `QA Chrome : oui`.
+**Marquage `Execution` (obligatoire sur chaque scenario)** — il dit **qui execute** ; c'est lui qui decide si l'utilisateur doit valider le lot. But : **reduire les actions humaines sans perdre en qualite** — l'utilisateur ne joue que ce qu'aucun agent ne peut jouer.
+- `AUTO` : test automatise (integration/E2E) joue par `qa` dans ses suites. Le scenario **doit exister en test automatise** ; si l'equivalent manque, l'ecrire.
+- `AGENT` : pas automatisable de facon durable, mais **un agent (`qa`) peut le jouer lui-meme avec les droits et outils dont il dispose deja** : Chrome (`mcp__claude-in-chrome__*` : naviguer, cliquer, saisir, lire texte/DOM, console, reseau, capture), `kubectl`, shell, lecture de fichiers, appels API, etc. Etapes et resultat attendu **observables** (texte, etat, statut, code retour, contenu de fichier, erreur console, capture lisible) avec des **commandes / actions exactes**. L'utilisateur n'y apporte aucune valeur : `qa` le joue et son verdict suffit.
+- `HUMAIN` : **uniquement** si aucun agent ne peut le jouer, c'est-a-dire l'un de ces cas (liste fermee) : saisie d'un mot de passe ou d'un identifiant ; compte reel (GitHub, jeton Claude, boite mail) ; acces reseau ou materiel qu'`qa` n'a pas (LAN, appareil, application native/mobile) ; **jugement visuel ou d'usage subjectif** (rendu, UX, lisibilite, comparaison a une maquette) ; action PROD ou destructive.
+- **Test a appliquer** : « un agent peut-il jouer ce scenario avec les outils et droits qu'il a deja ? » Oui → `AGENT` (ou `AUTO`), **jamais `HUMAIN`**. **Dans le doute → `AGENT`**, pas `HUMAIN` : si `qa` n'y arrive pas, il le remonte (`N/T` motive) et le scenario est requalifie ; l'inverse (HUMAIN par precaution) bloque un GATE pour rien. Un `HUMAIN` cite le motif de la liste (`Motif : <cas>`).
+- **`Outils`** (obligatoire sur `AGENT`, plusieurs permis, ex. `chrome, kubectl`) : les outils que `qa` utilisera. **`Prerequis`** (obligatoire sur `AGENT`) : session, role ou compte necessaire (ex. Chrome connecte en `admin@local`, `kubectl` sur le contexte QUALIF) — **verifie par le teamleader avant le pre-jeu** ; manquant → l'utilisateur est prevenu tout de suite (voir `context/TEST_PLAN.md` §15.2c), jamais un `N/T` decouvert apres coup.
 - `Issues` : les issues du plan couvertes par le scenario (un scenario peut en couvrir plusieurs).
-- Ces issues `HUMAIN` sont celles de la ligne `Validation humaine` de ton `TEST-WRITER DONE` (« Mode Teammates »).
+- Ces issues `HUMAIN` (et seulement elles : `AGENT` / `AUTO` ne comptent pas) sont celles de la ligne `Validation humaine` de ton `TEST-WRITER DONE` (« Mode Teammates »).
 
 ### 4. Commit
 
@@ -257,15 +248,14 @@ Le teamleader ne peut pas écrire de fichier hors `_work/tasks/` : c'est toi qui
 l'utilisateur ouvrira dans Chrome (jamais le `.md`). Ordre `PLAN DE TEST : <LOT-N|milestone>`, avec version QUALIF, URL,
 binaire, branche, résultat QA/NR, lots et issues concernés.
 
-1. Lire les procédures `tests/procedures/` du périmètre (scénarios `HUMAIN`, et `AUTO` en rappel) — jamais de scénario inventé.
-   Si l'ordre fournit `QA Chrome : <chemin>` (`_work/test-plan/qa-chrome__<milestone>__<LOT-N|milestone>.json`, produit par `qa`,
-   `context/TEST_PLAN.md` §15.2c) : le lire — chaque résultat (`id` = `<issue>-<n>` du scénario) est **intégré au plan**.
+1. Lire les procédures `tests/procedures/` du périmètre (scénarios `HUMAIN`, et `AUTO` / `AGENT` en rappel) — jamais de scénario inventé.
+   Si l'ordre fournit `QA Agent : <chemin>` (`_work/test-plan/qa-agent__<milestone>__<LOT-N|milestone>.json`, produit par `qa`,
+   `context/TEST_PLAN.md` §15.2c) : le lire — chaque résultat (`id` = `<issue>-<n>` du scénario) est **intégré au plan en rappel**.
 2. Copier `TEMPLATE_claude/templates/test-plan/plan-de-test.exemple.html`, le remplir selon `context/TEST_PLAN.md` §15.2b
    (format, `<title>` `LOT-N · vX.Y.Z`, en-tête depuis l'ordre, OK / KO / N/T + commentaire par scénario `HUMAIN`, commentaire global et par lot (conserver une zone `data-c="lot-LOT-N"` + `data-lot` par lot), « Copier le rapport »).
-   Scénario avec résultat QA : ligne `tr.qa` sous le scénario (badge `QA Chrome : OK|KO|N/T`, commentaire de QA, chemins
-   des captures) et `data-qa="ok|ko|nt"` sur la ligne ; **les boutons de l'utilisateur restent vides** (« pas encore
-   fait ») — il complète le plan, rejoue le scénario s'il le souhaite et peut reprendre le résultat de QA (bouton « Reprendre QA »).
-   Scénario `QA Chrome : oui` sans résultat (QA non jouée) : badge « QA Chrome : non joué ».
+   Scénarios `AGENT` : **pas de bouton**, ligne de rappel grisée (comme `AUTO`) avec badge `AGENT : OK|KO|N/T`, outils
+   utilisés, commentaire de QA et chemins des captures — l'utilisateur n'a rien à y valider. Scénario `AGENT` sans
+   résultat (QA non jouée) : badge « AGENT : non joué ».
 3. Écrire `_work/test-plan/plan-de-test__<milestone>__<LOT-N|milestone>.html` (non commité ; republication = même chemin).
 4. Relire le fichier (balises fermées, un scénario `HUMAIN` du périmètre = une ligne OK/KO/N/T, aucun scénario manquant),
    puis `TEST-WRITER DONE` + `Plan : <chemin absolu>`. Périmètre sans scénario `HUMAIN` : produire quand même le plan HTML (en-tête + mention « aucun scénario HUMAIN dans ce périmètre — validation par QA »), jamais d'absence de fichier : le CDP exige le `.html` et relancerait l'ordre en boucle.

@@ -55,7 +55,7 @@ cours de route : QA, tests, securite, code review, infra, doc, dev.
 | R3 | **Tracabilite** : `#N` dans chaque message de commit, dans le `DONE` et dans les rapports ; les constats sont rapportes par issue. |
 | R4 | **Seul le teamleader decide du rattachement** (issue existante ou nouvelle) ; **seul `deployer` cree ou modifie une issue** (ordre `Issue : creer ...`). Aucun teammate n'appelle GitHub. |
 | R5 | **Le teamleader n'ordonne jamais de correction sans `#N`.** |
-| R6 | **Exception — ordres par lot / audit** : `QA CHROME`, `PLAN DE TEST`, scopes `qa` (`session`, `chrome`, `perf`, `security`, regression), audits `security` / `infra`, `pr-reviewer` sur PR externe, `CLEANUP SELF`. Le perimetre de l'ordre (lot, milestone, PR) tient lieu de rattachement pour **analyser et rapporter** ; tout **changement** qui en sort retombe sous R2. |
+| R6 | **Exception — ordres par lot / audit** : `QA AGENT`, `PLAN DE TEST`, scopes `qa` (`session`, `agent`, `perf`, `security`, regression), audits `security` / `infra`, `pr-reviewer` sur PR externe, `CLEANUP SELF`. Le perimetre de l'ordre (lot, milestone, PR) tient lieu de rattachement pour **analyser et rapporter** ; tout **changement** qui en sort retombe sous R2. |
 
 ### 2. Rattachement d'un constat (arbre de decision du teamleader)
 
@@ -77,7 +77,7 @@ et ne traite le constat que si un ordre `#N` lui est donne.
 
 | Role | Constats a faire remonter par `ISSUE REQUISE` |
 |------|-----------------------------------------------|
-| `qa` | `ko` d'un scenario ou d'un scope (`session`, `chrome`, `perf`, regression), build/test rouge hors de l'issue testee |
+| `qa` | `ko` d'un scenario ou d'un scope (`session`, `agent`, `perf`, regression), build/test rouge hors de l'issue testee |
 | `code-reviewer` | BLOQUANT/MAJEUR sur le code de l'issue → refus de review sur `#N` (cas a, pas d'`ISSUE REQUISE`) ; defaut hors du perimetre de l'issue, ou MINEUR a traiter → `ISSUE REQUISE` |
 | `security` | toute vulnerabilite ou durcissement a faire (un constat = une demande, severite indiquee) |
 | `infra` | ecart de pipeline / d'environnement / de deploiement a corriger |
