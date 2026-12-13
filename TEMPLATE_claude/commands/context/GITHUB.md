@@ -193,7 +193,7 @@ des lots, journal date. Seul `deployer` l'ecrit (`agents/deploy.md` « Tache MIL
 - 2026-11-02 — cadrage : 📋 complet · tests:test-writer review:oui qualif:oui doc:agent — valide au GATE 2
 - 2026-11-02 — LOT-1 : ⏳ planifie
 - 2026-11-03 — LOT-1 : 🧪 en QUALIF — v1.4.0.3
-- 2026-11-04 — LOT-1 : ✅ termine — CI verte
+- 2026-11-04 — LOT-1 : ✅ termine — valide (GATE LOT), CI verte
 - 2026-11-06 — LOT-2 : 🧪 en QUALIF — v1.4.0.5
 - 2026-11-06 — LOT-2 : ⏸ a valider
 - 2026-11-06 — milestone : ⏸ LOT-2 a valider
@@ -215,13 +215,15 @@ a l'ordre `deployer` qu'il envoie a ce moment ; « deployer » = ecrit par `depl
 | BUILD seul, cadrage sans QUALIF | `LOT-N → 🧪 en validation locale — <X.Y.Z.a>` (sans lots : `milestone → …`) | deployer (ordre `Cadrage : sans QUALIF`) |
 | Question GATE LOT posee (lot a validation humaine) | `LOT-N → ⏸ a valider` et `milestone → ⏸ LOT-N a valider` (valide : `milestone → ▶ en cours — LOT-N valide`) | ordre labels `→ LOT A VALIDER` (§9.4b) |
 | GATE LOT refuse | `LOT-N → ↩ refuse — retour DEV` / `— retour PLAN` | ordre labels Cas A / Cas B |
-| Lot : CI verte, issues fermees | `LOT-N → ✅ termine — CI verte` | ordre de fermeture des issues du lot |
+| Lot : valide, CI verte, issues fermees | `LOT-N → ✅ termine — valide (GATE LOT\|auto), CI verte` | ordre de fermeture des issues du lot |
 | Publication anticipee (GATE LOT) | `LOT-N → ⇢ reporte — vers <milestone>` (lots restants) | ordre de deplacement des issues |
 | GATE 4 refuse | `milestone → ▶ en cours — GATE 4 refuse, retour DEV` (ou `retour PLAN`) | ordre labels Cas A / Cas B |
 | Question GATE 4 posee (Q2 de la sequence finale ; au dernier lot, apres Q1 valide) | `milestone → ⏸ a publier` | ordre labels `→ A PUBLIER` (§9.4b), ou ligne `Milestone` seule si aucune issue ouverte |
 | PUBLISH PROD lance (GATE 4 valide) | `milestone → 🚀 mise en prod — vX.Y.Z` | deployer |
 | Echec PROD / rollback | `milestone → ❌ mise en prod en echec — <cause>` | deployer |
 | Cloture (Etape 5 de `deploy.md`, `/milestone close`) | `milestone → ✅ termine — tag vX.Y.Z` puis `state=closed` | deployer |
+
+**Validation d'un lot** : il n'existe **pas** d'etat « valide » distinct. `✅ termine` est l'etat final d'un lot **valide** (par l'utilisateur au GATE LOT, ou automatiquement par `qa` pour un lot sans scenario `HUMAIN`) **et** CI verte ; la modalite se lit dans le detail (`— valide (GATE LOT)` ou `— valide (auto)`). Un libelle `✔ valide` pose a la main est refuse par `deployer` : utiliser `✅ termine` (`✔ QA validee` est reserve aux sous-lots).
 
 **Sous-lots** : un sous-lot ne connait que `⏳ planifie`, `▶ en cours`, `✔ QA validee` (et `▶ en cours — correctif`
 apres un refus du GATE LOT qui le concerne). **Jamais** `🧪 en QUALIF`, `⏸ a valider` ni `✅ termine` sur un `LOT-N.M` :
