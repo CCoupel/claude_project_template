@@ -63,7 +63,7 @@ d'acceptation, maquettes), les range par lot et alimente l'index (une ligne par 
 | Écriture des tests | `test-writer` | Uniquement **ses propres fichiers** de test : compilation + RED attendu (15.10) — jamais les suites de l'équipe |
 | RED CHECK (bugfix) | `qa` | Le seul test de reproduction, sur le code **non corrigé** : il doit échouer (15.5) |
 | QA — par cycle | `qa` | 1) suite **feature** complète (unit, integration, E2E, tags `slow` inclus) ; **si elle est KO → retour DEV immédiat, sans NR** ; 2) si OK, NR **impactées** (15.3) selon `testing.regression_at_qa` ; 3) conformité aux maquettes (§14) |
-| QA Chrome | `qa` | Scope `chrome` : pré-jeu dans Chrome des scénarios `HUMAIN` marqués `QA Chrome : oui`, **après** DEPLOY QUALIF et QA `feature` / `regression-full` VALIDATED, avant le plan de test humain (15.2c) |
+| QA Agent | `qa` | Scope `agent` : jeu des scénarios `Exécution : AGENT` (Chrome, kubectl, fichiers…), **après** DEPLOY QUALIF et QA `feature` / `regression-full` VALIDATED, avant le plan de test humain (15.2c) |
 | NR complète | `qa` | Toute la suite (`commands.test` + E2E automatisés), au moment fixé par `testing.full_regression_at` (15.4) |
 | BUILD | `deployer` | **Compilation seulement** (`commands.build`). Aucun test : ils ont déjà été joués par QA sur le même arbre |
 | DEPLOY | `deployer` | Tests `smoke` de l'index (à défaut, `curl /health`) |
@@ -80,8 +80,7 @@ teamleader (qui n'a pas le droit de `Write` hors `_work/tasks/`), après le DEPL
 le teamleader connaît : version QUALIF, URL, binaire, branche, résultat QA/NR, lots et issues concernés.
 
 **Format (source unique)** : un bloc par lot, une section par issue (badge `VALID-HUMAINE`), prérequis en quelques puces,
-tableau `# / Action / Résultat attendu / Type` — succinct, jamais la procédure recopiée ; **résultat de QA Chrome** (§15.2c) sous chaque scénario pré-joué (badge `QA Chrome : OK|KO|N/T`, commentaire, captures, bouton « Reprendre QA » ; les boutons de l'utilisateur restent vides, et le rapport porte les deux résultats) ; scénarios `AUTO` en rappel
-(rejoués par QA), scénarios `HUMAIN` avec OK / KO / N/T (non testable, motif en commentaire — information distincte de « pas fait » = aucun bouton choisi) et zone de commentaire, plus une zone de **commentaire global** (sous la barre de progression) et une zone de **commentaire par lot** (en fin de chaque lot, `data-c="lot-LOT-N"`), reprises dans le rapport ; en-tête (version QUALIF, URL, binaire,
+tableau `# / Action / Résultat attendu / Type` — succinct, jamais la procédure recopiée ; scénarios `AUTO` et `AGENT` en rappel grisé, sans bouton (rejoués par QA ; `AGENT` : badge `AGENT : OK|KO|N/T`, outils, commentaire, captures — §15.2c), scénarios `HUMAIN` avec OK / KO / N/T (non testable, motif en commentaire — information distincte de « pas fait » = aucun bouton choisi) et zone de commentaire, plus une zone de **commentaire global** (sous la barre de progression) et une zone de **commentaire par lot** (en fin de chaque lot, `data-c="lot-LOT-N"`), reprises dans le rapport ; en-tête (version QUALIF, URL, binaire,
 branche, QA/NR) ; bouton « Copier le rapport » (rapport Markdown : résumé, commentaire global, commentaire par lot, résultat et commentaire par scénario,
 « Décision proposée » : REFUS si KO, INCOMPLET si « pas fait », sinon VALIDÉ ou VALIDÉ AVEC NON TESTABLES) ; lots déjà validés : rappel replié. Modèle : `templates/test-plan/plan-de-test.exemple.html`
 (à copier et remplir, pas à réécrire). `<title>` court `LOT-N · vX.Y.Z` (GATE 4 : `vX.Y.Z · milestone`), favicon 🧪 +
@@ -93,23 +92,38 @@ réponse de l'utilisateur (`agents/cdp.md`, « GATE de validation par tests »).
 launcher sert la page en `sandbox` sans `allow-same-origin` — `localStorage` indisponible, la saisie n'est pas
 conservée à un rechargement.
 
-### 15.2c Pré-jeu QA dans Chrome des scénarios `HUMAIN`
+### 15.2c Jeu QA des scénarios `AGENT`
 
-Le `test-writer` marque chaque scénario `HUMAIN` `QA Chrome : oui | non` (`agents/test-writer.md`) : `oui` = jouable par
-`qa` dans Chrome (application web, étapes et résultat observables). Avant le plan de test, le teamleader ordonne à `qa`
-`QA CHROME : <LOT-N|milestone>` (scope `chrome`, `agents/qa.md`), **après** DEPLOY QUALIF et QA `feature` / `regression-full`
-VALIDATED. `qa` joue ces scénarios et écrit `_work/test-plan/qa-chrome__<milestone>__<LOT-N|milestone>.json` :
+Le `test-writer` marque chaque scénario `Exécution : AUTO | AGENT | HUMAIN` (`agents/test-writer.md`) : **qui exécute**.
+Objectif : **réduire les actions humaines sans perdre en qualité** — `HUMAIN` n'est retenu que s'il n'existe aucun moyen
+pour un agent de jouer le scénario (liste fermée : mot de passe / identifiant, compte réel, réseau ou matériel hors de
+portée de `qa`, jugement visuel subjectif, action PROD ou destructive ; test : « un agent peut-il le jouer avec les outils
+et droits qu'il a déjà ? »). Un scénario `AGENT` porte `Outils` (un ou plusieurs : chrome, kubectl, shell, fichiers, api…)
+et `Prérequis` (session, rôle, compte).
+
+**Contrôle des prérequis (teamleader, avant l'ordre).** Il rassemble les `Prérequis` des scénarios `AGENT` du périmètre et
+vérifie qu'ils sont disponibles (session Chrome du bon rôle — ex. `admin@local` —, contexte `kubectl`, comptes, données).
+Un prérequis absent → **il le dit tout de suite à l'utilisateur** (ce qui manque, pour quels scénarios) et attend, au lieu
+de lancer un pré-jeu qui finirait en `N/T`.
+
+Avant le plan de test, le teamleader ordonne à `qa` `QA AGENT : <LOT-N|milestone>` (scope `agent`, `agents/qa.md`),
+**après** DEPLOY QUALIF et QA `feature` / `regression-full` VALIDATED. `qa` joue les scénarios `AGENT` et écrit
+`_work/test-plan/qa-agent__<milestone>__<LOT-N|milestone>.json` :
 
 ```json
 { "scope": "LOT-3", "version": "5.12.0.3", "played_at": "2026-12-02T11:40:00Z",
-  "results": [ { "id": "41-1", "verdict": "ok|ko|nt", "comment": "Export en 2 s, fichier rapport-2026-12-02.csv",
+  "results": [ { "id": "41-1", "verdict": "ok|ko|nt", "tools": ["chrome"], "comment": "Export en 2 s, fichier rapport-2026-12-02.csv",
                  "evidence": ["_work/test-plan/evidence/41-1.png"] } ] }
 ```
 
 `id` = `<issue>-<n>` (même `data-id` que la ligne du plan). Un `ko` renvoie en DEV avant tout GATE (défaut trouvé avant
-l'utilisateur) ; `ok` / `nt` sont intégrés au plan HTML (§15.2b) : l'utilisateur **complète** le plan et peut **rejouer**
-les scénarios de QA. Le pré-jeu ne remplace jamais la validation humaine : les scénarios restent `HUMAIN`, le label
-`VALID-HUMAINE` et le GATE LOT sont inchangés.
+l'utilisateur) ; `ok` / `nt` sont repris **en rappel** dans le plan HTML (§15.2b). Le verdict `ok` de `qa` **valide** les
+scénarios `AGENT` : ils n'entrent ni dans `VALID-HUMAINE` ni dans le GATE LOT. Un `nt` sur un `AGENT` est remonté au
+teamleader (scénario peut-être à requalifier `HUMAIN`, avec motif de la liste fermée). Le label `QA-AGENT` (GITHUB.md §9.14)
+marque les issues dont les scénarios `AGENT` sont joués sans `ko` (affiché `🤖` dans le panneau milestone).
+
+
+
 
 ### 15.3 Sélection des NR impactées
 
@@ -172,7 +186,7 @@ nombre d'échecs par nature. Ce journal donne le **taux réel de retours dus à 
 Le planner fixe `test_scopes` dans le plan : `perf` si un critère d'acceptation porte sur la performance
 (seuils dans `testing.perf`), `security` si une préoccupation de `security.concerns` est touchée
 (`commands.audit`). Sans mention, ces scopes ne sont pas joués. `lint` et `typecheck` sont joués par les
-`dev-*` (boucle DEV) ; `audit` une fois par milestone, par QA, avant la NR complète. `chrome` n'est pas décidé par le planner : il est ordonné par le teamleader (`QA CHROME : <LOT-N|milestone>`) dès qu'un scénario `HUMAIN` porte `QA Chrome : oui` (15.2c).
+`dev-*` (boucle DEV) ; `audit` une fois par milestone, par QA, avant la NR complète. `agent` n'est pas décidé par le planner : il est ordonné par le teamleader (`QA AGENT : <LOT-N|milestone>`) dès qu'un scénario `AGENT` existe dans le périmètre (15.2c).
 
 ### 15.9 Exécution par lot et progression
 
@@ -246,13 +260,13 @@ module pytest-xdist) : une unité monolithique sérialise toute la suite.
 
 | Agent | Lance | Ne lance jamais |
 |-------|-------|-----------------|
-| `dev-*` | Tests liés à ses fichiers modifiés : `commands.test_related` (`{FILES}` = fichiers source modifiés — ex. `npx vitest related --run {FILES}`), sinon `commands.test_targeted` sur les paquets/dossiers touchés (`go test ./internal/foo -run <Motif>`, `pytest tests/foo -k <motif>`). Go : sans `-race`, sauf si le code touché est concurrent | La suite complète, même « pour vérifier » ; les scénarios `QA Chrome : oui` (pré-jeu Chrome, réservé à `qa`) |
-| `test-writer` | Ses propres fichiers de test : compilation, puis RED attendu (ou vert si le code existe déjà) | Les suites de l'équipe ; les scénarios `QA Chrome : oui` |
-| `qa` | Les suites complètes, par lot (15.9), avec `-race`/`-count=1`, build, audits ; tient le journal (15.6). Scope `chrome` : seule à jouer les scénarios `QA Chrome : oui` dans Chrome (15.2c), après QUALIF | — |
+| `dev-*` | Tests liés à ses fichiers modifiés : `commands.test_related` (`{FILES}` = fichiers source modifiés — ex. `npx vitest related --run {FILES}`), sinon `commands.test_targeted` sur les paquets/dossiers touchés (`go test ./internal/foo -run <Motif>`, `pytest tests/foo -k <motif>`). Go : sans `-race`, sauf si le code touché est concurrent | La suite complète, même « pour vérifier » ; les scénarios `AGENT` (Chrome, kubectl… : réservés à `qa`, scope `agent`) |
+| `test-writer` | Ses propres fichiers de test : compilation, puis RED attendu (ou vert si le code existe déjà) | Les suites de l'équipe ; les scénarios `AGENT` |
+| `qa` | Les suites complètes, par lot (15.9), avec `-race`/`-count=1`, build, audits ; tient le journal (15.6). Scope `agent` : seule à jouer les scénarios `AGENT` avec leurs outils (Chrome, kubectl…, 15.2c), après QUALIF | — |
 | `deployer` | `smoke` (15.2) | Toute autre suite |
 | CI (pipeline) | La suite complète, à chaque push/PR : **garantie finale** indépendante des agents | — |
 
-- Les scénarios `HUMAIN` (`tests/procedures/`, dont `QA Chrome : oui`) sont des procédures `.md` : hors `{TEST_CMD}` et hors CI,
+- Les scénarios `AGENT` et `HUMAIN` (`tests/procedures/`) sont des procédures `.md` : hors `{TEST_CMD}` et hors CI,
   jamais comptés dans une suite automatisée ; leur pré-jeu Chrome est un scope `qa` distinct (15.2c).
 - **Seuls `qa` (en cours de milestone) et la CI (garantie à la livraison) jouent la suite complète.** Ni `dev-*`, ni
   `test-writer`, ni le teamleader ne la lancent.

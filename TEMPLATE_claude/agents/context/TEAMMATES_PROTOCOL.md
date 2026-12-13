@@ -92,7 +92,7 @@ SHA : <commit>                                    (si applicable)
 - Le teamleader **ne lit le fichier que** sur `KO`, `OK AVEC RÉSERVES`, un écart, un `BLOQUE`, ou pour préparer un GATE
   utilisateur. Un `DONE` sans ligne `Verdict`/`Conformité` est un rapport invalide (renvoyé pour correction).
 - **Exception — messages utilitaires / de service** : `ISSUE DONE`, `LABELS FAILED`, `BRANCHES DONE`, `CLEANUP DONE`,
-  `CLEANUP SELF DONE`, `PR DONE`, `QA DONE — session`, `QA DONE — chrome` sont des accusés d'une opération (pas la livraison d'une
+  `CLEANUP SELF DONE`, `PR DONE`, `QA DONE — session`, `QA DONE — agent` sont des accusés d'une opération (pas la livraison d'une
   tâche de la chaîne) : ils sont dispensés des lignes `Verdict`/`Conformité` et portent seulement leur contenu propre
   (numéro + URL, liste, totaux, compteurs, chemin du résultat). Le teamleader ne les rejette pas comme « DONE invalide ».
 

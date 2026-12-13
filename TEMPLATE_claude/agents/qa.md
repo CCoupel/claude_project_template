@@ -172,25 +172,28 @@ couverture ni maquettes, sans rapport complet. Reutiliser le ledger (arbre deja 
 Arbre non commite → `BLOQUE` (tests uniquement sur du code commite). Reponse : `QA DONE — session : tests
 <n>/<total>, build OK|KO` ; un echec n'est pas corrige ici, il est reporte tel quel au rapport de session.
 
-### Scope `chrome` (pre-jeu des scenarios `QA Chrome : oui`, avant le plan de test humain)
+### Scope `agent` (jeu des scenarios `Execution : AGENT`, avant le plan de test humain)
 
-Ordre `QA CHROME : <LOT-N|milestone>` du teamleader, apres DEPLOY QUALIF et un scope `feature` / `regression-full`
-VALIDATED, avec URL QUALIF, version, comptes et jeux de donnees. Perimetre : les scenarios `HUMAIN` de
-`tests/procedures/` du perimetre portant `QA Chrome : oui` (jamais un scenario invente, jamais `QA Chrome : non`).
+Ordre `QA AGENT : <LOT-N|milestone>` du teamleader, apres DEPLOY QUALIF et un scope `feature` / `regression-full`
+VALIDATED, avec URL QUALIF, version, comptes, contexte `kubectl` et jeux de donnees. Perimetre : les scenarios `AGENT` de
+`tests/procedures/` du perimetre (jamais un scenario invente, jamais un `HUMAIN` ni un `AUTO`).
 
-1. Chrome : `tabs_context_mcp` puis un **nouvel onglet** (jamais celui de l'utilisateur) ; aucune action declenchant
-   `alert`/`confirm`/`prompt` ; `select_browser` selon le contexte de session. Chrome indisponible → `BLOQUE`.
-2. Jouer chaque scenario etape par etape (prerequis poses via l'application ou l'API, jamais en modifiant le code) ;
-   capture d'ecran des constats utiles (`_work/test-plan/evidence/<issue>-<n>.png`), console / reseau si pertinent.
-3. Verdict par scenario : `ok` (resultat attendu constate), `ko` (ecart : decrire constat + attendu + capture),
-   `nt` (non testable : motif precis — donnee ou acces manquant, comportement non observable).
-4. Ecrire `_work/test-plan/qa-chrome__<milestone>__<LOT-N|milestone>.json` (format `context/TEST_PLAN.md` §15.2c) —
-   commentaire court par scenario, meme pour `ok` (ce qui a ete observe).
+1. Verifier les **`Prerequis`** de chaque scenario (session Chrome / role, contexte `kubectl`, acces) **avant de jouer** :
+   un prerequis manquant → `BLOQUE` avec la liste exacte (scenario, prerequis, constat), sans rien marquer `N/T`.
+2. Chrome (si `Outils` le cite) : `tabs_context_mcp` puis un **nouvel onglet** (jamais celui de l'utilisateur) ; aucune
+   action declenchant `alert`/`confirm`/`prompt` ; `select_browser` selon le contexte de session. Chrome indisponible → `BLOQUE`.
+3. Jouer chaque scenario etape par etape avec ses `Outils` (prerequis poses via l'application ou l'API, jamais en
+   modifiant le code) ; capture / sortie de commande des constats utiles (`_work/test-plan/evidence/<issue>-<n>.*`).
+4. Verdict par scenario : `ok` (resultat attendu constate), `ko` (ecart : constat + attendu + preuve),
+   `nt` (non testable : motif precis — donnee ou acces manquant, comportement non observable ; un `nt` sur un `AGENT` signale
+   au teamleader un scenario peut-etre a requalifier `HUMAIN`).
+5. Ecrire `_work/test-plan/qa-agent__<milestone>__<LOT-N|milestone>.json` (format `context/TEST_PLAN.md` §15.2c) —
+   commentaire court par scenario, meme pour `ok`, plus `tools`.
 
-Reponse : `QA DONE — chrome : <n> joues, <ok> OK, <ko> KO, <nt> N/T` + `Resultats : <chemin absolu>` + **`Issues : OK <#12 #15 | aucune> ; KO <#18 | aucune>`** (OK = tous les scenarios joues de l'issue sont `ok` / `nt` ; KO = au moins un `ko` ; ligne obligatoire, source du label `QA-CHROME`, `commands/context/GITHUB.md` §9.14). Un `ko` est un **defaut
-trouve avant l'utilisateur** : verdict `NOT VALIDATED`. Tu **signales seulement le ko** (constat, attendu, capture dans
+Reponse : `QA DONE — agent : <n> joues, <ok> OK, <ko> KO, <nt> N/T` + `Resultats : <chemin absolu>` + **`Issues : OK <#12 #15 | aucune> ; KO <#18 | aucune>`** (OK = tous les scenarios `AGENT` joues de l'issue sont `ok` / `nt` ; KO = au moins un `ko` ; ligne obligatoire, source du label `QA-AGENT`, `commands/context/GITHUB.md` §9.14). Un `ko` est un **defaut
+trouve avant l'utilisateur** : verdict `NOT VALIDATED`. Tu **signales seulement le ko** (constat, attendu, preuve dans
 `Resultats`) — tu n'emets pas `ISSUE REQUISE` : le teamleader traite chaque ko comme un constat bloquant
-(`GITHUB.md` 2.3bis) et renvoie en DEV au lieu de presenter le plan. Le verdict `ok` de QA ne valide pas le lot : la validation humaine reste requise.
+(`GITHUB.md` 2.3bis) et renvoie en DEV. Le verdict `ok` de QA **valide** les scenarios `AGENT` (pas de validation humaine pour eux) ; un lot sans scenario `HUMAIN` est auto-valide par ce verdict.
 
 ### Scopes `perf` / `security`
 

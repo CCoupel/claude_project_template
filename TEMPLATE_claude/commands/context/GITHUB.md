@@ -100,7 +100,7 @@ gh issue create \
 ### 2.3bis Issue decouverte en cours de travail (rattachement obligatoire)
 
 Tout ce qu'un teammate produit est rattache a une issue du milestone (`agents/context/COMMON.md` « Tout Travail Rattache a
-une Issue du Milestone »). **Exception** : les ordres **par lot ou par audit** — `QA CHROME`, `PLAN DE TEST`, audits `security` / `infra`,
+une Issue du Milestone »). **Exception** : les ordres **par lot ou par audit** — `QA AGENT`, `PLAN DE TEST`, audits `security` / `infra`,
 scopes `qa`, revue de PR externes — portent une liste d'issues ou un perimetre au lieu d'un `#N` unique ; ils ne sont pas
 refuses `BLOQUE` (« aucune issue »), chaque resultat reste rapporte a l'issue ou au lot concerne. Constat decouvert en cours de route (`[NOM] ISSUE REQUISE`) — le **teamleader** :
 
@@ -543,7 +543,7 @@ l'utilisateur** (GATE), jamais seulement a l'envoi de l'ordre suivant : une issu
 
 **Label de lot (decoupage du milestone par le planner) :** `LOT-1`, `LOT-2`… — pose par le CDP (via `deployer`, ordre unique
 du GATE 2 avec `PRET`, §9.0 et §9.11) sur chaque issue de chaque lot, apres validation du plan (GATE 2). Ce n'est **pas** un label de phase : il se superpose a la
-phase, n'est jamais retire par une transition et reste jusqu'a la fin du milestone. Une issue appartient a un seul lot. **Label de validation humaine :** `VALID-HUMAINE` — pose par le CDP (via `deployer`, §9.13) sur chaque issue dont au moins un scenario de test est `HUMAIN`. Superpose a la phase, jamais retire par une transition ; son absence = issue auto-validable (la QA suffit). Un lot est « a validation humaine » si l'une de ses issues le porte. **Label de pre-jeu Chrome :** `QA-CHROME` — pose par le CDP (via `deployer`, §9.14) sur chaque issue dont les scenarios `QA Chrome : oui` ont ete joues dans Chrome par `qa` sans `ko`. Superpose a la phase ; retire des que l'issue repart en DEV (`EN COURS` / `PLANNING`).
+phase, n'est jamais retire par une transition et reste jusqu'a la fin du milestone. Une issue appartient a un seul lot. **Label de validation humaine :** `VALID-HUMAINE` — pose par le CDP (via `deployer`, §9.13) sur chaque issue dont au moins un scenario de test est `HUMAIN`. Superpose a la phase, jamais retire par une transition ; son absence = issue auto-validable (la QA suffit). Un lot est « a validation humaine » si l'une de ses issues le porte. **Label de jeu agent :** `QA-AGENT` (ancien `QA-CHROME`, panneau : `🤖`) — pose par le CDP (via `deployer`, §9.14) sur chaque issue dont les scenarios `AGENT` ont ete joues par `qa` (Chrome, kubectl, fichiers…) sans `ko`. Superpose a la phase ; retire des que l'issue repart en DEV (`EN COURS` / `PLANNING`).
 
 Notation `LOT-N` ou, pour un sous-lot, `LOT-N.M` (le sous-lot est une unite de developpement — DEV, REVIEW, QA — enchainee sans validation utilisateur ; le lot parent `LOT-N` est l'unite de livraison — QUALIF, GATE LOT, push, CI, fermeture ; le panneau affiche le sous-lot sous son lot parent, dans l'ordre de livraison). La description du label porte l'objectif du lot (§9.11).
 
@@ -873,7 +873,7 @@ gh label edit "A VALIDER" --name "LOT A VALIDER" 2>/dev/null || true   # migrati
 gh label create "PLAN A VALIDER" --color "fbca04" --description "Plan rendu, en attente de validation utilisateur (GATE 2)"
 gh label create "LOT A VALIDER"  --color "f29513" --description "Lot en QUALIF, en attente de validation utilisateur (GATE LOT)"
 gh label create "A PUBLIER"      --color "d4c5f9" --description "Pret pour la PROD, en attente du Oui utilisateur (GATE 4)"
-gh label create "QA-CHROME"     --color "1d76db" --description "Scenarios HUMAIN pre-joues dans Chrome par la QA (sans ko)"
+gh label create "QA-AGENT"     --color "1d76db" --description "Scenarios AGENT joues par la QA (sans ko)"
 gh label create "DONE"      --color "0e8a16" --description "Implementation validee (QA OK)"
 gh label create "BLOQUE"    --color "b60205" --description "Avancement bloque (cause en commentaire)"
 gh label create "ABANDONNE" --color "cfd3d7" --description "Abandonnee, ne sera pas traitee"
@@ -930,8 +930,8 @@ l'etat reel meme quand le teamleader attend (GATE, teammate parallele, lot en fi
 | REVIEW `DONE` — verdict OK | retirer `EN REVIEW` (`EN QA` seul) ; en mode sequentiel : `EN QA` (§9.3) |
 | REVIEW `DONE` — refus | `EN COURS`, retirer `EN REVIEW` et `EN QA` (§9.1) |
 | QA `DONE` — validee | `DONE` (§9.4), puis push et CI |
-| `QA DONE — chrome` (pre-jeu Chrome, sans `ko`) | `+QA-CHROME` sur les issues pre-jouees OK / N/T, `-QA-CHROME` sur les autres (§9.14), avant le plan HTML |
-| `QA DONE — chrome` avec `ko` | issue du `ko` : `EN COURS` (§9.1, `QA-CHROME` retire), retour DEV, nouveau QUALIF puis QA |
+| `QA DONE — agent` (scenarios AGENT, sans `ko`) | `+QA-AGENT` sur les issues jouees OK / N/T, `-QA-AGENT` sur les autres (§9.14), avant le plan HTML |
+| `QA DONE — agent` avec `ko` | issue du `ko` : `EN COURS` (§9.1, `QA-AGENT` retire), retour DEV, nouveau QUALIF puis QA |
 | Lot deploye en QUALIF, question GATE LOT posee (lot a validation humaine) | `LOT A VALIDER` sur les issues du lot + `LOT-N → ⏸ a valider` et milestone `⏸ LOT-N a valider`, avant la question (§9.4b) ; lot auto-valide : aucun label |
 | Issue validee au GATE LOT | `VALIDE` (§9.4b) ; toutes les issues du lot `VALIDE` → milestone `▶ en cours — LOT-N valide`, puis push et CI (§9.5b) |
 | CI verte d'un lot (issues `VALIDE`) | `DONE` (§9.4b), puis fermeture (§9.5) |
@@ -974,7 +974,7 @@ sur toutes les issues du lot (sous-lots compris) :
 
 ```bash
 # Issues citees par un scenario HUMAIN (colonne « Issues » des procedures)
-grep -rh '^\*\*Validation\*\* : HUMAIN' tests/procedures/ | grep -o '#[0-9]\+' | sort -u
+grep -rh '^\*\*Execution\*\* : HUMAIN' tests/procedures/ | grep -o '#[0-9]\+' | sort -u
 # Issues du lot portant le label (lot decoupe : une commande par sous-lot LOT-N.M)
 gh issue list --milestone "<milestone>" --label "LOT-N" --label "VALID-HUMAINE" --state all --json number --jq '.[].number'
 ```
@@ -984,25 +984,25 @@ d'auto-validation ni de question ; ordre correctif a `deployer` (§9.13, `+`/`-`
 le GATE LOT. Un `TEST-WRITER DONE` du lot sans ligne `Validation humaine` bloque de meme (DONE renvoye au test-writer).
 Le CDP consigne le controle au compte rendu : `Controle VALID-HUMAINE LOT-N : conforme (#217 #219 | aucune)`.
 
-### 9.14 Label `QA-CHROME` (pre-jeu Chrome des scenarios `HUMAIN`)
+### 9.14 Label `QA-AGENT` (scenarios `AGENT` joues par la QA ; ancien nom `QA-CHROME`)
 
-Source : reponse `QA DONE — chrome` de `qa` (scope `chrome`, `agents/qa.md`), ligne `Issues : OK <#12 #15 | aucune> ; KO <#18 | aucune>` :
-issues dont **tous** les scenarios `QA Chrome : oui` joues sont `ok` / `nt` (OK) et issues avec au moins un `ko` (KO). Des
+Source : reponse `QA DONE — agent` de `qa` (scope `agent`, `agents/qa.md`), ligne `Issues : OK <#12 #15 | aucune> ; KO <#18 | aucune>` :
+issues dont **tous** les scenarios `AGENT` joues sont `ok` / `nt` (OK) et issues avec au moins un `ko` (KO). Des
 reception, **avant** l'ordre `PLAN DE TEST` et toute autre action, le CDP envoie a `deployer` un ordre unique
-(`Labels QA Chrome (GITHUB.md §9.14) : +QA-CHROME #12 #15 ; -QA-CHROME #18`) et attend `LABELS DONE`. Un `ko` suit ensuite le
-traitement habituel (constat bloquant, retour DEV, §9.1) ; l'issue repartie en DEV perd `QA-CHROME`, qui est repose
-au prochain `QA DONE — chrome` (ordre recalcule a chaque pre-jeu : ajout **et** retrait). Une issue sans scenario
-`QA Chrome : oui` ne porte jamais ce label.
+(`Labels QA Agent (GITHUB.md §9.14) : +QA-AGENT #12 #15 ; -QA-AGENT #18`) et attend `LABELS DONE`. Un `ko` suit ensuite le
+traitement habituel (constat bloquant, retour DEV, §9.1) ; l'issue repartie en DEV perd `QA-AGENT`, qui est repose
+au prochain `QA DONE — agent` (ordre recalcule a chaque pre-jeu : ajout **et** retrait). Une issue sans scenario
+`AGENT` ne porte jamais ce label (un label `QA-CHROME` herite d'un milestone en cours est remplace par `QA-AGENT` au premier ordre).
 
 ```bash
-gh label create "QA-CHROME" --color "1d76db" --description "Scenarios HUMAIN pre-joues dans Chrome par la QA (sans ko)"   # si absent
-gh issue edit <numero> --add-label "QA-CHROME"
-gh issue edit <numero> --remove-label "QA-CHROME"
+gh label create "QA-AGENT" --color "1d76db" --description "Scenarios AGENT joues par la QA (sans ko)"   # si absent
+gh issue edit <numero> --add-label "QA-AGENT"
+gh issue edit <numero> --remove-label "QA-AGENT"
 ```
 
 **Controle de coherence** (meme logique que §9.13, avant le GATE) : issues citees par un scenario
-`QA Chrome : oui` — `grep -rh '^\*\*Validation\*\* : HUMAIN — \*\*QA Chrome\*\* : oui' tests/procedures/ | grep -o '#[0-9]\+' | sort -u` —
-confrontees aux issues du lot portant `QA-CHROME` ; une issue pre-jouee OK sans le label : ordre correctif a `deployer`.
+`AGENT` — `grep -rh '^\*\*Execution\*\* : AGENT' tests/procedures/ | grep -o '#[0-9]\+' | sort -u` —
+confrontees aux issues du lot portant `QA-AGENT` ; une issue jouee OK sans le label : ordre correctif a `deployer`.
 
 ### 9.15 Controle d'etat avant chaque question de GATE (anti-oubli)
 
@@ -1015,6 +1015,6 @@ gh issue list --milestone "<milestone>" --state all --json number,labels --jq '.
 ```
 
 Attendu : phase conforme a l'etape (`PLAN A VALIDER` au GATE 2, `LOT A VALIDER` au GATE LOT d'un lot a validation humaine,
-`A PUBLIER` au GATE 4…), `VALID-HUMAINE` conforme aux procedures (§9.13), `QA-CHROME` conforme au dernier pre-jeu (§9.14).
+`A PUBLIER` au GATE 4…), `VALID-HUMAINE` conforme aux procedures (§9.13), `QA-AGENT` conforme au dernier jeu agent (§9.14).
 Ecart → ordre correctif a `deployer` (`LABELS DONE` attendu) **avant** la question ; le CDP consigne
 `Controle d'etat <GATE> : conforme` (ou l'ecart corrige) au compte rendu.
