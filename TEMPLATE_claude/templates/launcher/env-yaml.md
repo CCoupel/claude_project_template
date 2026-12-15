@@ -5,6 +5,13 @@ Reference lue par `/init-project` (Etape 9c, Finalisation, Etape d1j). Le launch
 le template connait la **stack** : il genere `env-template.yaml`. **Claude-Launcher ≥ v5.5.0** requis (les versions
 anterieures ignorent `env-template.yaml` et ne lisent que `env.yaml`).
 
+**Format selon la version du launcher.** Claude-Launcher **≥ v8.2** lit et convertit ces fichiers en **JSON** : le template
+genere alors **`env-template.json`** (memes cles et memes semantiques que le YAML, voir §4bis) au lieu de
+`env-template.yaml`. Version < 8.2 : `env-template.yaml` (§4). Version inconnue : garder le format deja present, sinon
+YAML (le launcher ≥ 8.2 sait le convertir). Dans ce document, `env-template.<ext>` / `env.<ext>` designent le fichier au
+format retenu ; `env.<ext>` reste la propriete du projet (le launcher ≥ 8.2 le convertit lui-meme en `env.json`, le template
+n'y ecrit jamais). Un projet n'a **jamais les deux formats** d'un meme fichier : apres conversion, l'ancien est supprime.
+
 Principe : **projet = sources + verrous + `env-template.yaml` + `env.yaml` ; derive = au conteneur**. Le dossier projet
 est partage (hote, autres conteneurs, autres machines) : ce que `setup` construit (`node_modules`, `.venv`, `target/`)
 depend de l'image (glibc/musl, chemins des interpreteurs) et doit rester prive au conteneur (`local:`).
@@ -188,6 +195,27 @@ Puis :
 - `env.yaml` absent → **ne pas le creer** (`env-template.yaml` suffit au launcher, qui cree lui-meme un squelette).
   Present → **jamais modifie** (hors migration, §5).
 
+## 4bis. Forme canonique JSON (`env-template.json`, launcher ≥ v8.2)
+
+Conversion **1:1** de la forme YAML du §4 — memes cles, memes valeurs, memes regles de determinisme (meme stack = fichier
+identique a l'octet pres) :
+
+1. **Pas d'en-tete** (JSON n'a pas de commentaire) : `env-template.json` est reconnu comme propriete du template par son
+   nom et par `launcher_env.file`. Aucune cle `_comment`, aucune date.
+2. **Cles** dans l'ordre `image`, `packages`, `packages_by_manager`, `setup`, `watch`, `on_start`, `local`, `mounts` ;
+   cle vide omise. `packages_by_manager` : `apt`, `dnf`, `apk`.
+3. **Listes de valeurs** (`packages`, valeurs de `packages_by_manager`, `watch`, `local`) : tableau sur **une ligne**
+   (`["a", "b"]`), sans doublon, trie (`LC_ALL=C sort`).
+4. **`setup`** : tableau, une chaine par etape, dans l'ordre du §4 point 4 ; une etape sur plusieurs lignes est **une seule
+   chaine** avec `\n` (la meme commande que le bloc `|` du YAML, sans `\n` final).
+5. Indentation 2 espaces, `\n` final, pas d'espace en fin de ligne, `ensure_ascii` desactive (UTF-8 lisible).
+6. Ecriture seulement si le contenu change (`cmp`), puis controle de syntaxe : `jq . .claude-launcher/env-template.json`
+   (`python3 -m json.tool` a defaut).
+
+Conversion d'un `env-template.yaml` existant (projet passant a un launcher ≥ v8.2) : **ne pas convertir le fichier** —
+le **regenerer** pour la stack actuelle (§4bis) puis supprimer `env-template.yaml` et mettre
+`project-config.json` → `launcher_env.file` = `env-template.json`. `env.yaml` n'est pas touche (le launcher le convertit).
+
 ## 5. Migration d'un projet existant
 
 Concerne un projet dont `env.yaml` etait genere par le template : `project-config.json` → `launcher_env.status` =
@@ -233,6 +261,9 @@ question, sans recommander « Migrer » d'office).
 |-----|--------|---------|
 | Projet neuf | Pas de `.claude-launcher/` | `env-template.yaml` seul (socle + stack), `env.yaml` **non cree**, `PRIVATE/gitconfig` cree ; `launcher_env` = `{status: managed, file: env-template.yaml, updated}` |
 | Projet existant a migrer | `env.yaml` genere (`managed`, sans `file`) + `setup: [make tools]` ajoute a la main + `image: ubuntu:24.04` (F2) | `env-template.yaml` cree ; `env.yaml` = `image: ubuntu:24.04` (signalee, differente) + `make tools` ; etapes du template retirees ; `migrated` pose |
+| Launcher ≥ v8.2, projet neuf | Pas de `.claude-launcher/`, `claude-launcher-ng2 version` = 8.2.0 | `env-template.json` (forme §4bis), pas de `env-template.yaml` ; `launcher_env.file` = `env-template.json` |
+| Launcher passe a ≥ v8.2 | `env-template.yaml` present, `launcher_env.file` = `env-template.yaml` | `env-template.json` regenere, `env-template.yaml` supprime, `launcher_env.file` mis a jour ; `env.yaml` non touche |
+| Launcher < v8.2 ou version inconnue | `env-template.yaml` present | Format YAML conserve (aucune conversion) |
 | Second passage, stack inchangee | `env-template.yaml` deja a jour | `cmp` identique : **fichier non reecrit** (mtime inchange, aucun rejeu du `setup`) ; `env.yaml` non touche |
 | Refus de migration | Comme « a migrer », reponse « Plus tard » | Aucun fichier modifie ; `launcher_env` inchange (pas de `file`) ; question reposee au prochain passage |
 | Nouveau manifeste | `web/package.json` + verrou apparus | `env-template.yaml` regenere (ajout `local`, `watch`, etape `npm ci`) ; `env.yaml` non touche |

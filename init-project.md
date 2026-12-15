@@ -1889,6 +1889,13 @@ complete (contrat de fusion, socle commun `gh`/`jq`/`PRIVATE/gitconfig`, corresp
 chaine, forme canonique, migration, cas d'essai) : **`TEMPLATE_claude/templates/launcher/env-yaml.md`** — la lire
 avant cette etape.
 
+**Format selon la version du launcher** : Claude-Launcher **≥ v8.2** utilise le **JSON** — le template genere alors
+`env-template.json` (conversion 1:1 du YAML, `env-yaml.md` §4bis) ; version < 8.2 : `env-template.yaml` ; version inconnue :
+format deja present, sinon YAML. Dans toute cette etape, `env-template.yaml` designe **le fichier au format retenu**
+(`env-template.json` pour un launcher ≥ v8.2), et `launcher_env.file` porte son nom exact. Un projet passant a un launcher
+≥ v8.2 : **regenerer** en JSON, **supprimer** `env-template.yaml`, mettre `launcher_env.file` a jour ; `env.yaml` n'est pas
+touche (le launcher le convertit lui-meme en `env.json`). Jamais les deux formats d'un meme fichier.
+
 1. **Detecter** (lecture seule) : `env-template.yaml` / `env.yaml` presents, launcher NG2 installe
    (`${XDG_CONFIG_HOME:-$HOME/.config}/claude-launcher-ng2/` ou `~/.local/state/claude-launcher-ng2/` ; version :
    `claude-launcher-ng2 version`), manifestes et dossiers derives (§3 de la reference, sous-dossiers compris),
@@ -2193,7 +2200,7 @@ Valeurs a deriver si elles ne sont pas fournies explicitement :
 | `milestone.defaults` | Intensite de depart d'un milestone selon son type de version (`patch` / `minor` / `major` → `leger` / `complet`). Defaut `patch: leger`, `minor` et `major: complet`. Le cadrage complet (options, team) est propose par le planner et valide au GATE 2 : `agents/context/MILESTONE_CADRAGE.md`. Absent = `complet` partout |
 | `testing.lot_max_tests` | Defaut `50` (nombre max de cas de test par lot ; QA execute et rapporte lot par lot) |
 | `private` | Etape 10b. `reviewed` : date de l'etude ; `items[]` : contenu attendu de `PRIVATE/` (gitignore) — `path`, `kind` (nature, sans valeur), `origin` : `moved` (deplace depuis `from`) \| `existing` (deja hors git, range) \| `expected` (a fournir par le developpeur). `path` sous `PRIVATE/GLOBAL/` ou `PRIVATE/<ENV>/`. Copie trackee : un clone frais sait ce qui manque ; `PRIVATE/` est partage (lien symbolique dans les worktrees de `qa`, jamais copie) |
-| `launcher_env` | Etape 9c. `status` : `managed` (environnement conteneur gere par le template) \| `declined` (refuse : plus de question tant qu'aucun fichier n'apparait dans `.claude-launcher/`) ; `file` : `env-template.yaml` (fichier genere par le template, regenere a chaque passage ; absent avec `managed` = convention anterieure, `env.yaml` genere par fusion additive → migration, `templates/launcher/env-yaml.md` §5) ; `updated` : date de la derniere ecriture ; `migrated` : date de la migration de `env.yaml`. Absent = jamais propose (projet anterieur : Etape d1j) |
+| `launcher_env` | Etape 9c. `status` : `managed` (environnement conteneur gere par le template) \| `declined` (refuse : plus de question tant qu'aucun fichier n'apparait dans `.claude-launcher/`) ; `file` : `env-template.yaml`, ou `env-template.json` pour un launcher ≥ v8.2 (fichier genere par le template, regenere a chaque passage ; absent avec `managed` = convention anterieure, `env.yaml` genere par fusion additive → migration, `templates/launcher/env-yaml.md` §5) ; `updated` : date de la derniere ecriture ; `migrated` : date de la migration de `env.yaml`. Absent = jamais propose (projet anterieur : Etape d1j) |
 | `license` | Etape 1b. `spdx` : identifiant SPDX (`MIT`, `Apache-2.0`...), `LicenseRef-proprietary` (tous droits reserves), `LicenseRef-custom` (texte maison fourni) ou `null` (« Decider plus tard ») ; `holder` / `year` : titulaire et annee du copyright ; `source` : `detected` \| `provided` \| `guided` \| `proprietary` \| `deferred` |
 | `src_dir` | Detection Etape 0 (repertoire source principal) ou stack par defaut : `src`, `cmd`... |
 | `version_file` | Fichier source de verite de la version (ex: `package.json`, `config.json`, `VERSION`) |
@@ -3455,6 +3462,8 @@ Lecture seule ici : jouer la detection et la composition de l'Etape 9c (`templat
 - `launcher_env.status` = `managed` sans `file` (`env.yaml` genere par fusion additive, convention anterieure) →
   `[⇄] env.yaml → env-template.yaml + env.yaml — migration : <N elements retires de env.yaml, image <x> gardee,
   ⚠ etapes divergentes gardees> (necessite Claude-Launcher ≥ v5.5.0)`.
+- `launcher_env.file` = `env-template.yaml` et launcher ≥ v8.2 (`claude-launcher-ng2 version`) →
+  `[⇄] env-template.yaml → env-template.json — format du launcher ≥ v8.2 (regenere, ancien fichier supprime, `launcher_env.file` mis a jour)`.
 - `launcher_env` absent : fichier present dans `.claude-launcher/` ou launcher NG2 detecte → `[+] env-template.yaml — a creer`
   (`env.yaml` existant non touche : il n'etait pas gere par le template).
 - A l'etape d5 : la migration (confirmation, reference §5 — « Plus tard » = rien n'est modifie) puis l'ecriture de la

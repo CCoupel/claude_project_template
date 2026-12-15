@@ -92,6 +92,10 @@ réponse de l'utilisateur (`agents/cdp.md`, « GATE de validation par tests »).
 launcher sert la page en `sandbox` sans `allow-same-origin` — `localStorage` indisponible, la saisie n'est pas
 conservée à un rechargement.
 
+**Plan vide.** Le plan HTML n'est pas le seul canal : si l'utilisateur valide sans le renseigner, le CDP fait confirmer
+**nominativement** les scénarios `HUMAIN` du périmètre (« tous OK ? », `agents/cdp.md` règle « Plan vide ») et consigne la
+confirmation et la liste au RETEX. Sans liste confirmée, aucune validation.
+
 ### 15.2c Jeu QA des scénarios `AGENT`
 
 Le `test-writer` marque chaque scénario `Exécution : AUTO | AGENT | HUMAIN` (`agents/test-writer.md`) : **qui exécute**.
@@ -266,6 +270,7 @@ module pytest-xdist) : une unité monolithique sérialise toute la suite.
 | `deployer` | `smoke` (15.2) | Toute autre suite |
 | CI (pipeline) | La suite complète, à chaque push/PR : **garantie finale** indépendante des agents | — |
 
+- **CI locale = CI distante** : `qa` lance `commands.ci` (la même commande que la CI), signale tout écart local / CI et tout test dépendant de l'ordre ou de la charge (`agents/qa.md` §5bis).
 - Les scénarios `AGENT` et `HUMAIN` (`tests/procedures/`) sont des procédures `.md` : hors `{TEST_CMD}` et hors CI,
   jamais comptés dans une suite automatisée ; leur pré-jeu Chrome est un scope `qa` distinct (15.2c).
 - **Seuls `qa` (en cours de milestone) et la CI (garantie à la livraison) jouent la suite complète.** Ni `dev-*`, ni

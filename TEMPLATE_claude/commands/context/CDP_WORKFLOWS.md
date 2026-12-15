@@ -598,7 +598,7 @@ Ce fichier est la source de vérité pour les commandes `status`, `resume`, `ski
   "plan": ".claude/workflow/plan-v1.4.0.md",
   "cadrage": {
     "intensite": "leger",
-    "test_writer": false, "review": false, "qualif": false, "doc": "dev",
+    "test_writer": false, "review": false, "qualif": false, "doc": "dev", "lot_autonomy": true,
     "team": ["dev-backend", "qa"],
     "valide": "GATE 2"
   },
