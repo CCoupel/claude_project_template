@@ -287,6 +287,15 @@ Vérifier les seuils définis dans la procédure. Tout dépassement de seuil P95
 
 - **`commands.ci` (`CI_CMD`)** : lancer ce script unique (le meme que la CI) pour les scopes `regression-full`
   et avant release — jamais une liste d'etapes reconstituee a la main.
+- **Meme commande, meme resultat** : un echec de `CI_CMD` en CI (ou une divergence local / CI) qui ne se reproduit pas
+  en local est un **defaut de la CI ou du test**, jamais « la CI est capricieuse ». `qa` rejoue `CI_CMD` dans les
+  conditions du runner (utilisateur non root, reseau restreint, 2 CPU) et **signale tout ecart** : etape ou garde qui
+  echoue ici et passe la (ex. garde reseau), ou l'inverse. Une garde dependante de l'environnement est **declaree**
+  (saut explicite et visible, `SKIP: <raison>`), jamais un echec muet d'un seul cote.
+- **Tests dependants de l'ordre ou de la charge** : rejouer la suite avec un **ordre aleatoire** quand la stack le permet
+  (`go test -shuffle=on`, `pytest -p randomly`, `vitest --sequence.shuffle`) puis sous charge ; un test qui ne passe que
+  dans un certain ordre, ou seulement a vide, est signale au DONE (`Instable : <test> — ordre|charge`) avec l'issue a
+  creer (`ISSUE REQUISE`), et ne bloque pas le verdict s'il passe en sequence normale ; en CI uniquement, il bloque.
 - **Tests de timing** (attentes, delais, ports, concurrence) : les rejouer dans des conditions de runner
   (2 CPU, machine chargee, ex. `taskset -c 0,1` + charge parallele) ; un test qui n'est vert qu'a vide est
   `flaky`, a signaler (regles : `commands/context/DEVELOPMENT.md`, `QUALITY.md` §7bis).

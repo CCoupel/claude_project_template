@@ -21,7 +21,7 @@ Declencheurs (liste complete des evenements : `context/GITHUB.md` 3.0bis) :
   Issues : <N> ; labels breaking/security : <liste des issues, ou aucun>
   QUALIF disponible : oui|non (entree QUALIF dans infrastructure.environments[])
   ```
-- **`MILESTONE CADRAGE vX.Y.Z : intensite <i> ; test_writer <b> ; review <b> ; qualif <b> ; doc <agent|dev> ; team <liste>`**
+- **`MILESTONE CADRAGE vX.Y.Z : intensite <i> ; test_writer <b> ; review <b> ; qualif <b> ; doc <agent|dev> ; lot_autonomy <b> ; team <liste>`**
   (apres le GATE 2) : reecrire le bloc « Cadrage » (`milestone_cadrage`), puis evenement
   `cadrage → 📋 <intensite> · tests:<test-writer|DEV> review:<oui|non> qualif:<oui|non> doc:<agent|DEV>` (l'etat resume
   toutes les options : une revision qui n'en change qu'une est tracee) avec le detail `valide au GATE 2` (ou la raison

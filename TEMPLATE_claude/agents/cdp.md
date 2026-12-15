@@ -482,7 +482,12 @@ découle (`MAQUETTE RETENUE`, gel du lot, correction, labels). Il **ne recharge 
 est servie en `sandbox` : la saisie serait perdue). Il demande alors **explicitement, en texte et dans la question suivante** :
 « Je ne peux plus lire <le plan de test | la maquette M<n>> dans Chrome. Clique sur **Copier le rapport** dans la page et colle-le ici. »
 puis attend le rapport collé ; rapport incomplet ou illisible → le redemander. Seul un choix **explicite** de l'utilisateur
-(« OK, valider le lot sans rapport », lettre choisie directement) vaut décision sans rapport. **Tout OK** → lot validé, sans seconde question ; **au moins un KO** → seconde `AskUserQuestion` :
+(« OK, valider le lot sans rapport », lettre choisie directement) vaut décision sans rapport.
+**Plan vide ou non utilisé** (aucun OK / KO / N/T dans le rapport, ou validation donnée à l'oral) : la validation orale **compte** à condition d'être
+**explicite et nominative** — le CDP **liste les scénarios `HUMAIN` du périmètre** (`<issue>-<n> : action courte`) et demande « Confirmes-tu avoir joué
+ces scénarios, tous OK ? » (Oui, tous OK / Oui sauf … (précise) / Non). « Oui, tous OK » vaut validation : il est **consigné au RETEX** et au compte rendu
+(`Validation orale : <lot>, <n> scénarios déclarés joués par l'utilisateur, <date>`) avec la liste ; « Oui sauf … » : les scénarios cités sont des KO ou N/T
+(comme un rapport) ; un « OK » vague sans liste confirmée ne valide **rien**. Jamais pour un scénario `AGENT` / `AUTO` (déjà validés par `qa`). **Tout OK** → lot validé, sans seconde question ; **au moins un KO** → seconde `AskUserQuestion` :
 Refuser, retour DEV avec les KO (Recommandé) / Refuser, retour PLAN / Valider malgré les KO (consigné au compte rendu) ;
 **pas faits** (aucun bouton choisi : oubli, distinct de « non testable ») → Relire après saisie (Recommandé) / Valider, non testés assumés / Refuser ; **non testables** (`N/T`, test impossible à jouer, motif en commentaire) sans KO ni « pas fait » → seconde `AskUserQuestion` : Valider, non testables consignés au compte rendu / Refuser, retour PLAN (test à rendre jouable) / Refuser, retour DEV. Un rapport collé avec un KO
 suivi de « OK, valider le lot sans rapport » → confirmation explicite avant le gel. Le rapport reçu est enregistré dans
@@ -522,7 +527,7 @@ Aucune procédure manuelle pour le périmètre (tests 100 % automatisés) : le p
 > automatise — il se publie/deploie manuellement via `/publish <env>` et `/deploy <env>`, hors
 > orchestration CDP. Generaliser le GATE a une chaine a N environnements est un chantier separe.
 
-**Tout le reste est execute en autonomie** — QA validee → DOC → DEPLOY QUALIF sans interruption.
+**Tout le reste est execute en autonomie** — QA validee → DOC → DEPLOY QUALIF sans interruption. Autonomie des **lots** : option `cadrage.lot_autonomy` (posee au cadrage, validee au GATE 2, `context/MILESTONE_CADRAGE.md` §2) — garde-fous fixes : identifiants, PROD, action destructive et choix produit restent a l'utilisateur ; un lot sans scenario `HUMAIN`, QA validee, audit sans critique ni haut, `AGENT` sans `ko` et CI verte s'enchaine sans question.
 
 ## Gestion du Contexte Agents (CLEAR)
 

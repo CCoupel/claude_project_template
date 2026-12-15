@@ -26,6 +26,7 @@ l'utilisateur au GATE 2). Les phases ne lisent **que les options**, jamais le no
 | `review` | `false` | `true` | Pas de phase REVIEW : QA seule (`code-reviewer` reste disponible a la demande) |
 | `qualif` | `false` | `true` (si le projet a une QUALIF) | Validation humaine (GATE LOT / GATE 4) sur l'artefact du BUILD, puis PROD sans QUALIF |
 | `doc` | `dev` | `agent` | `dev` : les agents DEV tiennent `CHANGELOG.md` dans leurs commits, pas de `doc-updater` |
+| `lot_autonomy` | `true` | `true` | Les lots s'enchainent **sans aucune question** hors GATE (le CDP ne demande ni confirmation de passage au lot suivant, ni feu vert intermediaire) tant que les garde-fous ci-dessous tiennent. `false` : le CDP confirme chaque enchainement de lot avec l'utilisateur |
 | `merge_mode` | `pr` (defaut projet `release.merge_mode`) | idem | Hors intensite : surcharge **optionnelle** du mode de fusion vers `main` au PUBLISH PROD (`pr` = Pull Request, `direct` = merge + push). Absent = valeur du projet. Refusee si le projet est verifie `pr` impossible (`release.verified.status` ≠ `ok`) |
 
 Valeurs par defaut (niveau projet, `project-config.json`) — ecrites par `/init-project`, modifiables a la main :
@@ -33,6 +34,15 @@ Valeurs par defaut (niveau projet, `project-config.json`) — ecrites par `/init
 ```json
 "milestone": { "defaults": { "patch": "leger", "minor": "complet", "major": "complet" } }
 ```
+
+**Autonomie des lots (`lot_autonomy`) — posee des le cadrage, validee au GATE 2** (« Autonomie sur les lots : oui/non »,
+resume du cadrage). Garde-fous **fixes**, identiques pour tous les milestones, qu'aucune option ne leve :
+- **Reserve a l'utilisateur** (toujours une question, jamais en autonomie) : saisie d'identifiants ou de secrets, action PROD,
+  action destructive ou irreversible, choix produit. Ce sont les cas `HUMAIN` de `agents/test-writer.md` : un lot qui en
+  contient reste soumis au GATE LOT.
+- **Un lot est valide en autonomie** quand : QA `VALIDATED` (suite complete, NR du lot), audit sans constat critique ni haut
+  (`security` / `infra`), scenarios `AGENT` joues sans `ko`, CI verte, et **aucun scenario `HUMAIN`** dans le lot.
+- Tout autre cas (critere manquant, `ko`, `nt` sur un `AGENT`, prerequis absent) : le CDP s'arrete et le dit.
 
 **Invariants — jamais desactivables**, quelle que soit l'intensite : milestone + branche `milestone/vX.Y.Z`,
 versionnement `X.Y.Z.a`, labels de phase, QA, CI verte avant fermeture des issues et avant merge, validation
@@ -71,7 +81,7 @@ options, `qa` toujours. Format : voir `implementation-planner.md` « Format du P
 
 ### 3.3 GATE 2
 
-Le resume du cadrage (intensite, options modifiees par rapport a l'intensite de depart, team) est presente avec le
+Le resume du cadrage (intensite, options modifiees par rapport a l'intensite de depart, **autonomie sur les lots** — toujours affichee, avec ses garde-fous fixes —, team) est presente avec le
 plan, **apres** les questions point par point (`P<n>`, `M<n>` — `CDP_PHASES_PLAN_DEV.md`). Derniere question, seule dans son appel : « Valides-tu ce plan et ce cadrage ? » — Valider (Recommande) / Ajuster le cadrage
 (l'utilisateur precise, champ « Autre » ; redispatch au planner) / Revoir le plan.
 
@@ -79,7 +89,7 @@ plan, **apres** les questions point par point (`P<n>`, `M<n>` — `CDP_PHASES_PL
 
 1. **Etat** : ecrire `cadrage` dans `.claude/workflow-state.json` (`context/CDP_WORKFLOWS.md` section 12).
 2. **GitHub** : ordre a `deployer` `MILESTONE CADRAGE vX.Y.Z : intensite <i> ; test_writer <b> ; review <b> ; qualif <b> ;
-   doc <agent|dev> ; team <liste>` (bloc « Cadrage » de la description + evenement d'historique dont l'etat resume
+   doc <agent|dev> ; lot_autonomy <b> ; team <liste>` (bloc « Cadrage » de la description + evenement d'historique dont l'etat resume
    les options, ex. `📋 leger · tests:DEV review:non qualif:non doc:DEV` — une revision qui change une seule option
    est donc tracee,
    `agents/deploy.md` Tache MILESTONE).

@@ -195,7 +195,7 @@ attendus (binaire, image de conteneur, paquet npm/PyPI, firmware, extension, arc
 | C8 | Ne pas deployer : le pipeline s'arrete a la publication des livrables (le deploiement reste `deploy`) |
 | C9 | Chemin = `infrastructure.environments[].publish.pipeline` pour l'environnement en `rebuild-ci` |
 | C10 | **CI de pre-validation, sans publier** : un workflow distinct du workflow de release (`.github/workflows/ci-branch.yml`, GitLab : job `ci-branch`) se declenche sur le push de `milestone/*` **et** a la demande (`workflow_dispatch`), et ne contient que `run: $CI_CMD` (C11) — **sans publier ni deployer**, permissions en lecture seule. Son verdict (vert / non vert) conditionne la fermeture des issues passees `DONE` (`commands/context/GITHUB.md` §8.2) **et** la barriere de `deploy` avant merge/tag (`PUBLISH PROD`, voir `agents/deploy.md`) : un tag ne sert jamais de test |
-| C11 | **Un script unique `CI_CMD`** (`commands.ci` dans `project-config.json`, ex. `scripts/ci.sh`) porte toutes les etapes de la CI : build, lint/vet, tests (avec detecteur de course quand la stack en a un), audit de securite des dependances (`commands.audit`), build du frontend. Le workflow de release (C3) et celui de pre-validation (C10) n'ont que `run: $CI_CMD` ; `qa` et `deploy` l'appellent aussi en local. Aucune etape n'existe uniquement en CI ou uniquement en local (ecart local/CI interdit) |
+| C11 | **Un script unique `CI_CMD`** (`commands.ci` dans `project-config.json`, ex. `scripts/ci.sh`) porte toutes les etapes de la CI : build, lint/vet, tests (avec detecteur de course quand la stack en a un), audit de securite des dependances (`commands.audit`), build du frontend. Le workflow de release (C3) et celui de pre-validation (C10) n'ont que `run: $CI_CMD` ; `qa` et `deploy` l'appellent aussi en local. Aucune etape n'existe uniquement en CI ou uniquement en local (ecart local/CI interdit) ; une garde dependante de l'environnement (reseau, droits, outils) **se declare** par un saut explicite et visible (`SKIP: <raison>`), jamais par un echec d'un seul cote |
 
 **Generation** (aucun pipeline existant) : ecrire d'abord le script `CI_CMD` (C11, `commands.ci`), puis composer les
 workflows : pre-validation (C10, `run: $CI_CMD`) et release (setup de la chaine d'outils a la version du projet,
@@ -270,7 +270,7 @@ d'installation, contournement — section « Outil manquant » de `CLAUDE.md`).
    different souvent : `gh` / `github-cli`), ou etape `setup` idempotente (teste la version avant d'installer,
    installe sous `~/.local`) quand le paquet de la distribution est absent ou trop ancien.
 2. **Ajouter a l'environnement de bootstrap** : `.claude-launcher/env.yaml` (Edit du texte, jamais de
-   reserialisation YAML) — `packages` si le nom est commun, sinon `packages_by_manager`, sinon `setup`. Jamais
+   reserialisation YAML) — ou `.claude-launcher/env.json` si le launcher ≥ v8.2 l'a converti (edition avec `jq`, JSON valide verifie ensuite ; jamais les deux formats) — `packages` si le nom est commun, sinon `packages_by_manager`, sinon `setup`. Jamais
    dans `.claude-launcher/env-template.yaml` (reecrit par `/init-project`). Format et fusion :
    `TEMPLATE_claude/templates/launcher/env-yaml.md` (Claude-Launcher ≥ v5.5.0, effectif au prochain demarrage du
    conteneur).

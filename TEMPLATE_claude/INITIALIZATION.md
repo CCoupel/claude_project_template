@@ -352,7 +352,7 @@ apt/dnf/apk), `setup` rejouable, verrous en `watch`, dossiers derives en `local`
 compris, ajoutes au `.gitignore`). `env.yaml` (propriete du projet, fusionne apres par le launcher) n'est jamais cree
 ni modifie, sauf migration d'un `env.yaml` genere par une version anterieure (diff + confirmation).
 Refus → `launcher_env.status = declined`.
-Reference : `templates/launcher/env-yaml.md`.
+Launcher ≥ v8.2 : le fichier genere est `env-template.json` (conversion 1:1, ancien `env-template.yaml` supprime, `launcher_env.file` mis a jour ; `env.yaml` converti par le launcher lui-meme). Reference : `templates/launcher/env-yaml.md`.
 
 ### Etape 10 : Securite
 
