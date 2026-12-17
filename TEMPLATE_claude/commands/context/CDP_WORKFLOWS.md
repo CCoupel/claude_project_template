@@ -670,6 +670,8 @@ la seule trace qui survit à un terminal tué.
 | GATE 4 validé (Q2 puis Q3), **juste avant** l'ordre `DOC RETEX` | Écrire l'état **final** : `status: "completed"`, `deploy-prod` laissé `pending` — `doc-updater` le commite avec le RETEX (dernier commit du milestone) ; PROD ne modifie plus aucun fichier tracké |
 | Abandon confirmé par l'utilisateur | `status: "abandoned"` — `WORKFLOW COMMIT` |
 
+> **Fin du workflow** : le workflow est **terminé** dès que la publication PROD est faite et verte (`PUBLISH PROD` + `DEPLOY PROD`) — la branche de travail est alors fusionnée dans `main` (branche active) puis supprimée. Publication des artefacts annexes et marketing sont des actions **complémentaires** : elles ne maintiennent pas le workflow ouvert et ne modifient aucun fichier tracké. `/end-session` n'a donc rien à commiter ni à fusionner après la PROD.
+
 > **Fichier tracké** (jamais gitignoré — seuls `.claude/workflow/` et `_work/` le sont) : l'état suit la branche, donc
 > un clone frais ou un autre poste reprend le workflow. `status: "completed"` est écrit **avant** la PROD (ligne
 > ci-dessus) : une PROD interrompue se détecte par git (tag `vX.Y.Z` absent) et non par `status` —

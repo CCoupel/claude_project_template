@@ -67,12 +67,23 @@ DONE_Q='(.status // (if ([.phases[]?.status] | length > 0 and all(. == "complete
 INTERRUPTED=""
 if [ -f "$STATE" ] && ! jq -e "$DONE_Q" "$STATE" >/dev/null; then
   INTERRUPTED=1
+  # Filet : `status` reste a in_progress alors que la PROD est livree (etat final non ecrit avant le RETEX) → termine de fait.
+  # Livre = tag vX.Y.Z present ET branche de travail supprimee (local + origin : fin de deploiement PROD reussi, deploy Etape 6).
+  # Publication et marketing sont des actions complementaires : elles ne conditionnent pas la fin du workflow.
+  # Rien n'est reecrit ni merge (fichier tracke, PROD = zero modification).
+  VER=$(jq -r '.version // empty' "$STATE"); BR=$(jq -r '.branch // empty' "$STATE"); BR=${BR:-milestone/v$VER}
+  if [ -n "$VER" ] && [ "$VER" != "X.Y.Z" ] \
+     && { git rev-parse -q --verify "refs/tags/v$VER" >/dev/null || git ls-remote --exit-code --tags origin "refs/tags/v$VER" >/dev/null 2>&1; } \
+     && ! git rev-parse -q --verify "refs/heads/$BR" >/dev/null \
+     && ! git ls-remote --exit-code --heads origin "$BR" >/dev/null 2>&1; then
+    INTERRUPTED=""; DELIVERED="$VER"
+  fi
 fi
 ```
 
 | Résultat | Action |
 |----------|--------|
-| `INTERRUPTED` vide | Purge complète : `rm -rf _work/` — continuer |
+| `INTERRUPTED` vide | Purge complète : `rm -rf _work/` — continuer. Si `DELIVERED` est posé : afficher une ligne « Workflow v<DELIVERED> livré (PROD publiée, branche de travail supprimée) — `status` résiduel ignoré » et **signaler** `⚠ workflow-state.json non finalisé avant le RETEX` (défaut de la session précédente, sans impact) ; ne **jamais** proposer de reprendre |
 | `INTERRUPTED=1` | Afficher le résumé ci-dessous, puis demander via `AskUserQuestion` |
 
 Résumé (lu depuis `$STATE`) :

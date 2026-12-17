@@ -174,6 +174,11 @@ Selon la reponse utilisateur :
   l'etat final dans `.claude/workflow-state.json` (`CDP_WORKFLOWS.md` §12), puis ordre a `doc-updater` : `DOC RETEX`
   (migration MEMORY → documents projet, MEMORY remis a l'etat « livre », commit unique `docs(retex): vX.Y.Z` incluant
   `MEMORY.md` et `workflow-state.json`) ; `doc: dev` → meme ordre a l'agent DEV. DONE attendu avant la Phase 6.
+  **Etat final verifie, jamais suppose** : ecrire `status: "completed"` avec `jq` (pas de reecriture a la main) puis
+  controler `jq -e '.status=="completed"' .claude/workflow-state.json` **avant** l'ordre `DOC RETEX` ; apres le `DOC DONE`,
+  controler que le commit RETEX le contient (`git show <SHA>:.claude/workflow-state.json | jq -e '.status=="completed"'`) —
+  sinon corriger par un nouveau commit `docs(retex)` **avant la PROD** (jamais apres : PROD = zero modification). Un `status`
+  reste a `in_progress` fait redemander « reprendre ? » a la session suivante (filet : `start-session.md` etape 2).
   Rubrique `A trancher` non vide → une `AskUserQuestion` par element (migrer vers `<document>` / laisser dans MEMORY),
   puis ordre de rattrapage dans le meme commit (`git commit --amend` interdit : nouveau commit `docs(retex)` si deja fait).
   Objectif : **apres la PROD, plus rien a commiter** (`/end-session` n'a plus de documentation ni de memoire a ecrire).
