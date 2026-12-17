@@ -271,12 +271,22 @@ STATE=.claude/workflow-state.json
 # status absent (etat anterieur a ce champ) : termine si toutes les phases sont completed/skipped
 DONE_Q='(.status // (if ([.phases[]?.status] | length > 0 and all(. == "completed" or . == "skipped"))
           then "completed" else "in_progress" end)) | IN("completed","abandoned")'
-if [ -f "$STATE" ] && ! jq -e "$DONE_Q" "$STATE" >/dev/null; then
+VER=$(jq -r '.version // empty' "$STATE" 2>/dev/null); BR=$(jq -r '.branch // empty' "$STATE" 2>/dev/null); BR=${BR:-milestone/v$VER}
+DELIVERED=""   # livre de fait : tag vX.Y.Z present ET branche de travail supprimee (local + origin), meme si `status` est reste a in_progress
+if [ -n "$VER" ] && [ "$VER" != "X.Y.Z" ] \
+   && { git rev-parse -q --verify "refs/tags/v$VER" >/dev/null || git ls-remote --exit-code --tags origin "refs/tags/v$VER" >/dev/null 2>&1; } \
+   && ! git rev-parse -q --verify "refs/heads/$BR" >/dev/null \
+   && ! git ls-remote --exit-code --heads origin "$BR" >/dev/null 2>&1; then
+  DELIVERED=1
+fi
+if [ -f "$STATE" ] && [ -z "$DELIVERED" ] && ! jq -e "$DONE_Q" "$STATE" >/dev/null; then
   rm -rf _work/tmp/ _work/tasks/      # rapports, handoffs, tests-ledger, maquettes conservés
 else
   rm -rf _work/
 fi
 ```
+
+> **PROD livree = workflow termine** : `DELIVERED` → purge complete, **aucun commit, aucun merge, aucun push** (la branche de travail est deja fusionnee dans `main`, supprimee, et `main` est la branche active ; rien ne doit etre modifie apres la PROD). Publication et marketing sont des actions complementaires qui ne conditionnent pas la fin du workflow.
 
 > `_work/` contient les rapports et handoffs inter-agents de la session (gitignored).
 > Ils ne sont plus utiles une fois le workflow terminé — tant qu'il ne l'est pas, ils servent à la reprise.

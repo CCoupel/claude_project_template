@@ -59,7 +59,7 @@ que `.claude/memory/MEMORY.md` contient de **stable** vers les documents projet,
 2. **Retirer de MEMORY** ce qui a migre, ainsi que le travail en cours du milestone (livre) ; y inscrire version livree,
    decisions encore non stabilisees, points pour la prochaine session. N'inventer aucune valeur absente de l'ordre.
 3. **Commiter en un seul commit** `docs(retex): vX.Y.Z` : documents migres, `.claude/memory/MEMORY.md` et
-   `.claude/workflow-state.json` (que le teamleader a deja ecrit a son etat final avant l'ordre — ne pas le modifier).
+   `.claude/workflow-state.json` (que le teamleader a deja ecrit a son etat final avant l'ordre — ne pas le modifier). **Verifier avant de commiter** : `jq -e '.status=="completed"' .claude/workflow-state.json` ; sinon **ne pas commiter** et repondre `DOC DONE` avec `Verdict : KO — etat final du workflow non ecrit (status != completed)` (le teamleader l'ecrit, puis renvoie l'ordre).
    **Sans push** (le push est fait par `deployer` au merge PROD). Ne pas toucher `{VERSION_FILE}`.
 
 ```
