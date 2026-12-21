@@ -270,7 +270,10 @@ d'installation, contournement — section « Outil manquant » de `CLAUDE.md`).
    different souvent : `gh` / `github-cli`), ou etape `setup` idempotente (teste la version avant d'installer,
    installe sous `~/.local`) quand le paquet de la distribution est absent ou trop ancien.
 2. **Ajouter a l'environnement de bootstrap** : `.claude-launcher/env.yaml` (Edit du texte, jamais de
-   reserialisation YAML) — ou `.claude-launcher/env.json` si le launcher ≥ v8.2 l'a converti (edition avec `jq`, JSON valide verifie ensuite ; jamais les deux formats) — `packages` si le nom est commun, sinon `packages_by_manager`, sinon `setup`. Jamais
+   reserialisation YAML) — ou `.claude-launcher/env.json` si le launcher ≥ v8.2 l'a converti (edition avec `jq`, JSON valide verifie ensuite ; jamais les deux formats) — `packages` si le nom est commun, sinon `packages_by_manager`, sinon `setup`. Etape `setup` de plusieurs lignes dans `env.json` : objet
+   `{ "name": "<outil> <version>", "run": [lignes] }` avec un launcher ≥ v8.2.4 (version inconnue, cas courant
+   dans le conteneur : objet si `env-template.json` ou `env.json` en contient deja un) ; sinon une seule ligne
+   `{ ligne 1; } && { ligne 2; }` (v8.2.0 – v8.2.3 executent chaque ligne seule, `env-yaml.md` en tete). Jamais
    dans `.claude-launcher/env-template.yaml` (reecrit par `/init-project`). Format et fusion :
    `TEMPLATE_claude/templates/launcher/env-yaml.md` (Claude-Launcher ≥ v5.5.0, effectif au prochain demarrage du
    conteneur).

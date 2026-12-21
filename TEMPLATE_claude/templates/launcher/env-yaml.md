@@ -12,6 +12,17 @@ YAML (le launcher ≥ 8.2 sait le convertir). Dans ce document, `env-template.<e
 format retenu ; `env.<ext>` reste la propriete du projet (le launcher ≥ 8.2 le convertit lui-meme en `env.json`, le template
 n'y ecrit jamais). Un projet n'a **jamais les deux formats** d'un meme fichier : apres conversion, l'ancien est supprime.
 
+**Forme des etapes `setup` / `on_start` en JSON selon la version du launcher** (§4bis point 4) :
+
+| Launcher | Etape d'une ligne | Etape de plusieurs lignes |
+|----------|-------------------|---------------------------|
+| **≥ v8.2.4** (`CCoupel/Claude-Launcher#437`) | chaine | objet `{ "name": "…", "run": ["ligne 1", "ligne 2"] }` — un seul shell `bash -e` par etape |
+| v8.2.0 – v8.2.3 | chaine | **une seule ligne** `{ ligne 1; } && { ligne 2; }` — ces versions executent chaque **ligne** seule par `sh -c` (bug corrige par #437) : une chaine avec `\n` y est cassee |
+| Version inconnue (cas courant **dans le conteneur**, ou `claude-launcher-ng2` n'est pas installe) | chaine | **la forme deja presente** dans `env-template.json` pour les etapes multi-lignes (objet ou une ligne) ; a defaut, une seule ligne — sinon un passage depuis l'hote puis depuis le conteneur alternerait les formes et rejouerait le `setup` a chaque fois |
+
+Le seuil v8.2.4 est celui du milestone de #437 : a ajuster ici (et dans `init-project.md`, Etape 9c) si la correction
+sort dans une autre version.
+
 Principe : **projet = sources + verrous + `env-template.yaml` + `env.yaml` ; derive = au conteneur**. Le dossier projet
 est partage (hote, autres conteneurs, autres machines) : ce que `setup` construit (`node_modules`, `.venv`, `target/`)
 depend de l'image (glibc/musl, chemins des interpreteurs) et doit rester prive au conteneur (`local:`).
@@ -206,8 +217,39 @@ identique a l'octet pres) :
    cle vide omise. `packages_by_manager` : `apt`, `dnf`, `apk`.
 3. **Listes de valeurs** (`packages`, valeurs de `packages_by_manager`, `watch`, `local`) : tableau sur **une ligne**
    (`["a", "b"]`), sans doublon, trie (`LC_ALL=C sort`).
-4. **`setup`** : tableau, une chaine par etape, dans l'ordre du §4 point 4 ; une etape sur plusieurs lignes est **une seule
-   chaine** avec `\n` (la meme commande que le bloc `|` du YAML, sans `\n` final).
+4. **`setup`** : tableau, un element par etape, dans l'ordre du §4 point 4 (l'ordre des etapes est celui du tableau,
+   celui des commandes celui de `run` ; jamais de dictionnaire `{ "nom": [...] }`, dont le JSON ne garantit pas l'ordre).
+   Etape d'une ligne : **chaine**. Etape de plusieurs lignes (bloc `|` du YAML), selon la version du launcher (§ en tete) :
+   - **≥ v8.2.4** : objet, cles `name` puis `run`, une par ligne ; `run` = les lignes du bloc, dans l'ordre, sans ligne
+     vide finale, **un element par ligne** (exception a la regle du point 3) ; `name` **fixe** (determinisme), tire du tableau ci-dessous :
+
+     | Etape | `name` |
+     |-------|--------|
+     | Node (§2.2) | `Node <V>` |
+     | Go (§2.2) | `Go <V>` |
+     | Autre etape multi-lignes de la stack (Etape 5d) | `<outil> <version>` si elle installe un outil, sinon `<verbe> <objet>` court, fige dans la reference de la stack |
+
+   - **v8.2.0 – v8.2.3** (version inconnue : forme deja presente, a defaut celle-ci — tableau en tete) : **une chaine d'une ligne**, chaque ligne du bloc entre accolades,
+     jointes par ` && ` : `{ V=1.23.4; A=$(uname -m | sed '…'); } && { [ … ] || { …; }; } && { ln -sf …; }`. Chaque ligne du
+     bloc doit donc etre une commande complete (vrai pour les etapes du §2.2 ; a respecter pour toute nouvelle etape).
+
+   Exemple (≥ v8.2.4) :
+   ```json
+   "setup": [
+     "git config --global --get-all include.path | grep -qxF \"$PWD/PRIVATE/gitconfig\" || git config --global --add include.path \"$PWD/PRIVATE/gitconfig\"",
+     {
+       "name": "Go 1.23.4",
+       "run": [
+         "V=1.23.4; A=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')",
+         "[ \"$(~/.local/go/bin/go env GOVERSION 2>/dev/null)\" = \"go$V\" ] || { rm -rf ~/.local/go; curl -fsSL https://go.dev/dl/go$V.linux-$A.tar.gz | tar -xz -C ~/.local; }",
+         "ln -sf ~/.local/go/bin/go ~/.local/go/bin/gofmt ~/.local/bin/"
+       ]
+     },
+     "(cd server-go && go mod download)"
+   ]
+   ```
+   Les etapes d'une ligne restent des chaines : un projet sans etape multi-lignes garde un `env-template.json` identique
+   a l'octet pres (aucun rejeu du `setup` au passage au nouveau format).
 5. Indentation 2 espaces, `\n` final, pas d'espace en fin de ligne, `ensure_ascii` desactive (UTF-8 lisible).
 6. Ecriture seulement si le contenu change (`cmp`), puis controle de syntaxe : `jq . .claude-launcher/env-template.json`
    (`python3 -m json.tool` a defaut).
@@ -215,6 +257,56 @@ identique a l'octet pres) :
 Conversion d'un `env-template.yaml` existant (projet passant a un launcher ≥ v8.2) : **ne pas convertir le fichier** —
 le **regenerer** pour la stack actuelle (§4bis) puis supprimer `env-template.yaml` et mettre
 `project-config.json` → `launcher_env.file` = `env-template.json`. `env.yaml` n'est pas touche (le launcher le convertit).
+
+Changement de version du launcher (passage a ≥ v8.2.4, ou version devenue connue) : rien de particulier, `env-template.json`
+est **regenere** pour la forme d'etape de la version detectee (§ en tete) et reecrit seulement s'il change (`cmp`) — une
+etape multi-lignes passe de la chaine (ou de la forme d'une ligne) a l'objet, ce qui rejoue le `setup` une fois.
+
+## 4ter. Migration des etapes de `env.json` (projet) vers la forme `{ name, run }`
+
+`env.json` est la propriete du projet : le template ne le reecrit pas de lui-meme. Comme pour la migration du §5, il
+**propose** la conversion, montre le diff et attend la confirmation. Jouee par l'Etape 9c (re-init) ou l'Etape d1j.
+
+**Conditions** (toutes) : launcher **≥ v8.2.4** detecte (`claude-launcher-ng2 version` ; jamais sur une version inconnue
+ou plus ancienne, qui refuserait un objet dans `setup`) ; `.claude-launcher/env.json` present ; au moins une etape de
+`setup` ou `on_start` est une **chaine contenant un saut de ligne** ailleurs qu'en fin de chaine.
+
+**Conversion** de chaque chaine multi-lignes (les autres elements — chaines d'une ligne, objets deja convertis — et
+toutes les autres cles restent tels quels, dans le meme ordre) :
+- `run` = les lignes de la chaine, dans l'ordre, sans saut de ligne final ; les lignes vides interieures sont gardees
+  (un heredoc en depend) : le script execute est **le meme a l'octet pres**, seul le nom s'ajoute.
+- `name` = le texte d'une premiere ligne de commentaire (`# Installation de toto` → `Installation de toto`, ligne
+  retiree de `run`), sinon les 60 premiers caracteres de la premiere ligne.
+
+```bash
+F=.claude-launcher/env.json; NEW=$(mktemp)
+jq --indent 2 '
+  def step: sub("\n+$"; "") | split("\n") as $l
+    | if ($l[0] | test("^\\s*#")) then {name: ($l[0] | sub("^\\s*#+\\s*"; "")), run: $l[1:]}
+      else {name: ($l[0] | .[0:60]), run: $l} end;
+  def conv: map(if type == "string" and test("\n[^\n]") then step else . end);
+  (if has("setup") then .setup |= conv else . end)
+  | (if has("on_start") then .on_start |= conv else . end)' "$F" > "$NEW"
+diff <(jq . "$F") "$NEW"   # diff a montrer dans la question ; aucune difference → rien a proposer
+```
+
+```
+AskUserQuestion : "Étapes multi-lignes de .claude-launcher/env.json (projet) au format { name, run } de
+Claude-Launcher ≥ v8.2.4 — <N> étape(s) : <noms proposés> ? (même script exécuté ; le launcher redemandera
+l'approbation de l'environnement, fichier modifié)"
+- Convertir (Recommande) — ecrit env.json (jq, JSON valide verifie) ; launcher_env.steps_migrated = <date>
+- Plus tard — rien n'est modifie ; nouvelle proposition au prochain passage
+(Autre : corriger un nom proposé)
+```
+
+Apres conversion : `jq -e . "$F" >/dev/null` doit reussir (sinon restaurer l'original et le signaler). La mise en forme
+du fichier est celle de `jq --indent 2` (JSON sans commentaire : rien d'autre n'est perdu).
+
+**Launcher v8.2.0 – v8.2.3** avec une etape multi-lignes dans `env.json` : ne **rien** convertir (une conversion en une
+ligne n'est pas sure pour un script quelconque — heredoc, `if` sur plusieurs lignes) ; signaler
+`⚠ env.json : <N> étape(s) multi-lignes exécutée(s) ligne par ligne par Claude-Launcher <version> (bug corrigé en
+v8.2.4, #437) — mettre à jour le launcher`. `env.yaml` (projet encore en YAML) : jamais touche ici — le launcher ≥ v8.2
+le convertit en `env.json`, la migration sera proposee au passage suivant.
 
 ## 5. Migration d'un projet existant
 
@@ -264,6 +356,15 @@ question, sans recommander « Migrer » d'office).
 | Launcher ≥ v8.2, projet neuf | Pas de `.claude-launcher/`, `claude-launcher-ng2 version` = 8.2.0 | `env-template.json` (forme §4bis), pas de `env-template.yaml` ; `launcher_env.file` = `env-template.json` |
 | Launcher passe a ≥ v8.2 | `env-template.yaml` present, `launcher_env.file` = `env-template.yaml` | `env-template.json` regenere, `env-template.yaml` supprime, `launcher_env.file` mis a jour ; `env.yaml` non touche |
 | Launcher < v8.2 ou version inconnue | `env-template.yaml` present | Format YAML conserve (aucune conversion) |
+| Launcher ≥ v8.2.4, stack Go | `env-template.json` avec l'etape Go en chaine multi-lignes | Regenere : etape Go en objet `{ "name": "Go 1.23.4", "run": [3 lignes] }`, etapes d'une ligne inchangees ; reecrit (`cmp` different), `setup` rejoue une fois |
+| Launcher v8.2.0 – v8.2.3, stack Go | Pas de `env-template.json` ou chaine multi-lignes | Etape Go en **une ligne** `{ …; } && { …; } && { …; }` |
+| Version inconnue (passage dans le conteneur) | `env-template.json` avec l'etape Go en objet (ecrit depuis l'hote, launcher 8.2.4) | Objet garde : fichier identique, non reecrit |
+| Version inconnue, projet neuf | Pas de `env-template.json` | Etape Go en une ligne (sure sur toutes les versions) ; objet au premier passage avec un launcher ≥ v8.2.4 detecte |
+| Launcher ≥ v8.2.4, aucune etape multi-lignes | `env-template.json` a jour | Identique a l'octet pres : non reecrit |
+| Migration `env.json` acceptee | Launcher 8.2.4, `env.json` : `setup: ["make tools", "# Outils Rust\nrustup …\ncargo install …"]` | `setup: ["make tools", { "name": "Outils Rust", "run": ["rustup …", "cargo install …"] }]` ; autres cles inchangees ; `launcher_env.steps_migrated` pose |
+| Migration `env.json` reportee | Idem, reponse « Plus tard » | `env.json` non touche ; question reposee au prochain passage |
+| `env.json` multi-lignes, launcher 8.2.2 | Etape multi-lignes dans `env.json` | Aucune conversion ; `⚠ … mettre à jour le launcher` au message de fin |
+| `env.json` deja converti | Objets seulement | Rien a proposer |
 | Second passage, stack inchangee | `env-template.yaml` deja a jour | `cmp` identique : **fichier non reecrit** (mtime inchange, aucun rejeu du `setup`) ; `env.yaml` non touche |
 | Refus de migration | Comme « a migrer », reponse « Plus tard » | Aucun fichier modifie ; `launcher_env` inchange (pas de `file`) ; question reposee au prochain passage |
 | Nouveau manifeste | `web/package.json` + verrou apparus | `env-template.yaml` regenere (ajout `local`, `watch`, etape `npm ci`) ; `env.yaml` non touche |
