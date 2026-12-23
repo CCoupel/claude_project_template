@@ -32,8 +32,8 @@ Sinon -> workflow normal.
 
 | Scope | Description |
 |-------|-------------|
-| (vide) / `feature` | Suite feature du milestone, puis NR impactees selon `testing.regression_at_qa` (comportement du cycle CDP) |
-| `full` | NR complete (scope `regression-full`) — toute la suite |
+| (vide) / `feature` | Selection du cycle (`context/TEST_PLAN.md` 15.3) : tests du lot en cours (`workflow-state.json`, sinon le milestone), puis lots precedents et NR dont le composant est touche, selon `testing.regression_at_qa` (comportement du cycle CDP) |
+| `full` | NR complete (scope `regression-full`) — lint + audit puis toute la suite en une passe (15.4) |
 | `red-check` | Uniquement le test de reproduction d'un bugfix, sur le code non corrige (doit echouer) |
 | `unit` / `integration` / `e2e` | Un seul niveau |
 | `coverage` | Rapport de couverture (`commands.coverage`) |
@@ -45,7 +45,7 @@ Plan de tests : `context/TEST_PLAN.md` section 15.
 ## Exemples
 
 ```
-/qa                  # Suite feature + NR impactees
+/qa                  # Lot en cours + lots precedents / NR dont le composant est touche
 /qa full             # NR complete
 /qa unit             # Tests unitaires
 /qa e2e              # Tests E2E

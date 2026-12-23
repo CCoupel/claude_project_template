@@ -51,10 +51,12 @@ SendMessage({ to: "qa", content: "
   Execute les tests sur la branche [branche].
   Scripts de tests : commites par test-writer (SHA [sha]).
   Procedures manuelles : tests/procedures/[feature].md.
-  Scope : feature (suite feature d'abord — KO = retour immediat ; puis NR impactees selon
-  `testing.regression_at_qa`). Scopes optionnels : [perf|security|aucun] (`test_scopes` du plan).
-  Plan de tests : context/TEST_PLAN.md section 15. Reutilise _work/tests-ledger.md si l'arbre est inchange.
-  Retourne : verdict VALIDATED / NOT VALIDATED + rapport detaille (echecs classes par nature).
+  Scope : feature — Lot : [LOT-N | LOT-N.M | milestone] — issues : [#…] — Base : [qa_sha de l'unite precedente (sous-lot precedent, sinon lot precedent) | absente]
+  (selection TEST_PLAN.md 15.3 : phase feature = tests du lot courant — KO = retour immediat ; puis phase NR = lots
+  precedents et `regression` dont le composant est touche, selon `testing.regression_at_qa` ; chaque cible une fois).
+  Scopes optionnels : [perf|security|aucun] (`test_scopes` du plan).
+  Plan de tests : context/TEST_PLAN.md section 15. Reutilise _work/tests-ledger.md si le code est inchange (`same_code`, 15.6).
+  Retourne : verdict VALIDATED / NOT VALIDATED + ligne Preuves (15.11) + rapport detaille (echecs classes par nature).
 " })
 ```
 
@@ -115,6 +117,9 @@ Verdict `security` (attendu avec REVIEW et QA ; la Phase 4 exige REVIEW approuve
 - `OK` → Phase 4.
 
 **Verdict `qa` (parallele ou sequentiel) :**
+- Avant tout : controler la ligne `Preuves` du DONE (`context/TEST_PLAN.md` 15.11) — absente, `0` test pour une selection (forme « executes »)
+  non vide, fichier de sortie inexistant, ligne de journal citee introuvable (forme « reutilise »), ou VALIDATED sans reserve avec des KO hors quarantaine/`flaky` → **renvoyer le
+  DONE a `qa`** sans le traiter (hors comptage de cycles).
 - Dans tous les cas : ajouter une ligne a `tests/METRICS.md` (date, milestone, feature, cycle, verdict,
   echecs par nature — repris du rapport QA) ; ajouter en `quarantaine` dans `tests/INDEX.md` (ligne fichier au sein du lot, raison + issue)
   les tests que QA a classes `flaky`.
@@ -147,9 +152,10 @@ SendMessage({ to: "doc-updater", content: "
 
 **Apres reception :**
 - DONE →
+  > **`qa_sha`** : a chaque QA VALIDATED d'un lot ou sous-lot, ecrire `lots.<unite>.qa_sha` = SHA de HEAD dans `workflow-state.json` — base de la selection QA de l'unite suivante (`context/TEST_PLAN.md` 15.3).
   > `ISSUE_NUMS[]` non vide → label `DONE` sur toutes les issues, remove `EN QA`/`EN REVIEW`/`EN COURS`/`PLANNING`/`PRET`
   **Sous-lot qui n'est pas le dernier de son lot** (`LOT-N.M`, il reste `LOT-N.M+1`) : ni Phase 5, ni GATE LOT, ni push —
-  `lots.LOT-N.M.status` = `qa_done`, relais `✅ LOT-N.M validé par la QA → LOT-N.M+1 démarre`, puis retour Phase DEV
+  `lots.LOT-N.M.status` = `qa_done` (`qa_sha` ecrit ci-dessus), relais `✅ LOT-N.M validé par la QA → LOT-N.M+1 démarre`, puis retour Phase DEV
   sur le sous-lot suivant (`PRET` → `EN COURS`), sans question à l'utilisateur. **Dernier sous-lot** : la suite
   ci-dessous s'applique au lot parent entier.
   **Milestone avec lots** : pas de push ici — le lot passe d'abord en **Phase 5** (QUALIF, GATE LOT : issues `LOT A VALIDER`

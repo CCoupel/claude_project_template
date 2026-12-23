@@ -42,17 +42,25 @@ grep -q "$VERSION" CHANGELOG.md || {
 }
 # README/docs concernes : verifier manuellement qu'ils refletent les changements de ce release.
 
-# 1quater. BARRIERE — pre-validation verte sur le SHA exact (un tag ne sert JAMAIS de test)
-# Le workflow de pre-validation (`.github/workflows/ci-branch.yml`, infra.md §3bis C10, qui ne lance
-# que `commands.ci`) doit etre vert sur le commit exact de la branche milestone qui va etre merge.
-# Sinon : STOP — pas de merge dans main, pas de tag.
+# 1quater. BARRIERE — le code a merger compile (un tag ne sert JAMAIS de test)
+# Le workflow de pre-validation (`.github/workflows/ci-branch.yml`, infra.md §3bis C10/C12 : compilation seulement,
+# aucun test) doit etre vert sur le commit exact de la branche milestone qui va etre merge — OU sur un ancetre dont
+# seuls des fichiers `testing.doc_only` ou le numero de version different (commit RETEX, workflow-state.json,
+# tests/INDEX.md, X.Y.Z ecrit en 1bis : `same_code`, context/TEST_PLAN.md 15.6). La coherence version/tag reste
+# verifiee par la CI de release (C2). Sinon : STOP — pas de merge dans main, pas de tag.
 git push origin milestone/vX.Y.Z
 SHA=$(git rev-parse milestone/vX.Y.Z)
-gh run list --workflow ci-branch.yml --commit "$SHA" --json status,conclusion,databaseId \
-  --jq '.[0]'    # attendu : status=completed, conclusion=success
-# Aucun run sur ce SHA -> le declencher : gh workflow run ci-branch.yml --ref milestone/vX.Y.Z
-#   puis `gh run watch <id> --exit-status`. Run rouge/absent -> PUBLISH FAILED (categorie CODE/FLAKY,
-#   voir Echec) ; ne rien merger, ne rien taguer.
+# same_code : fonction de reference de context/TEST_PLAN.md 15.6 (la definir d'abord, telle quelle)
+OK_SHA=""
+for S in $(gh run list --workflow ci-branch.yml --branch milestone/vX.Y.Z --status success --limit 20 --json headSha -q '.[].headSha'); do
+  git merge-base --is-ancestor "$S" "$SHA" 2>/dev/null || continue          # run sur un ancetre du SHA a merger
+  same_code "$S" "$SHA" && { OK_SHA=$S; break; }                            # ne differe que par doc_only / version
+done
+echo "Compilation verte : ${OK_SHA:-aucune}  (SHA a merger : $SHA)"
+# OK_SHA vide -> declencher : gh workflow run ci-branch.yml --ref milestone/vX.Y.Z puis `gh run watch <id> --exit-status`.
+#   Run rouge -> PUBLISH FAILED (categorie CODE, voir Echec) ; ne rien merger, ne rien taguer.
+# Le push ci-dessus declenche de toute facon ci-branch sur $SHA : si ce check est **requis** par les regles de `main`,
+#   la PR (etape 2a) l'attend — compilation seule, quelques minutes.
 
 # 2. Promotion (sans supprimer la branche de travail) — la branche de travail est la branche
 # milestone (milestone/vX.Y.Z), qui a accueilli tout le cycle FEATURE/BUGFIX/REFACTOR ;
@@ -127,8 +135,8 @@ gh run view "$RUN_ID" --log-failed
 
 | Catégorie | Indicateurs dans les logs | Build fiable ? | Agent responsable |
 |-----------|--------------------------|------------------------|-------------------|
-| **CODE** | Compilation échoue, tests régressent, lint | Non | `dev` |
-| **FLAKY** | Timeout réseau, service tiers, race condition | Oui (retry) | `qa` |
+| **CODE** | Compilation échoue, livrable absent ou invalide (C12), version incohérente (C2) | Non | `dev` |
+| **FLAKY** | Timeout réseau, service tiers (téléchargement de dépendances, registre) | Oui (retry) | `deploy` |
 | **CONFIG** | Secret manquant, variable absente, mauvais path | Oui | `infra` |
 | **INFRA** | Registry inaccessible, runner hors ligne, quota | Oui | `infra` |
 

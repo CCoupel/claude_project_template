@@ -114,7 +114,7 @@ Ils sont copiés tels quels dans `.claude/` — le dossier `TEMPLATE_claude/` su
 ### Pipeline CI/CD de release
 
 Pas de modèle par stack : `/init-project` audite le pipeline existant ou le génère, selon le contrat
-`TEMPLATE_claude/agents/infra.md` §3bis (C1-C11). Faire évoluer le contrat = modifier cette section.
+`TEMPLATE_claude/agents/infra.md` §3bis (C1-C12 ; la CI garantit compilation et livraison, les tests sont joués par `qa`). Faire évoluer le contrat = modifier cette section.
 `templates/workflows/release-go-react.yml` reste un exemple de référence.
 
 ### Placeholders dans les templates

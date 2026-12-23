@@ -606,7 +606,7 @@ Ce fichier est la source de vérité pour les commandes `status`, `resume`, `ski
   "lots": {
     "current": "LOT-2",
     "items": {
-      "LOT-1": { "status": "completed", "issues": [123], "ci_sha": "abc123" },
+      "LOT-1": { "status": "completed", "issues": [123], "qa_sha": "9f8e7d6", "ci_sha": "abc123" },
       "LOT-2": { "status": "in_progress", "issues": [456], "phase": "qa" },
       "LOT-3": { "status": "pending", "issues": [789] }
     }
@@ -663,7 +663,8 @@ la seule trace qui survit à un terminal tué.
 | Dispatch d'un agent | Passer la phase à `in_progress` (avec lots : `lots.current` et sa `phase`) |
 | Réception DONE conforme | Passer la phase à `completed`, enregistrer refs |
 | Renvoi pour correction | Laisser `in_progress`, incrémenter `cycles` |
-| Sous-lot (pas le dernier de son lot) : QA `DONE` | Sous-lot `qa_done`, sous-lot suivant `in_progress`, phases DEV et suivantes remises à `pending` (aucune validation, aucun push) |
+| QA VALIDATED d'un lot ou sous-lot | `lots.<unité>.qa_sha` = SHA de HEAD — base de la sélection QA de l'unité suivante (`TEST_PLAN.md` 15.3) |
+| Sous-lot (pas le dernier de son lot) : QA `DONE` | Sous-lot `qa_done` + `qa_sha` (SHA de HEAD), sous-lot suivant `in_progress`, phases DEV et suivantes remises à `pending` (aucune validation, aucun push) |
 | Lot : CI verte après GATE LOT | Lot `completed` + `ci_sha` (lot découpé : tous ses sous-lots `completed` + même `ci_sha`), lot suivant `in_progress`, phases DEV et suivantes remises à `pending` |
 | Échec définitif | Passer à `failed`, noter la raison |
 | Frontière de lot / avant chaque push de la branche | Ordre `WORKFLOW COMMIT` à `deployer` (le fichier est **tracké** : l'état doit voyager avec la branche) |

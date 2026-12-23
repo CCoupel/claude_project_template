@@ -62,14 +62,15 @@ d'acceptation, maquettes), les range par lot et alimente l'index (une ligne par 
 | Boucle DEV | `dev-*` | build, lint, typecheck, puis uniquement les tests **liés à leurs fichiers modifiés**, hors tag `slow` (`commands.test_related`, sinon `commands.test_targeted` sur les paquets/dossiers touchés — 15.10) — **jamais** la suite complète |
 | Écriture des tests | `test-writer` | Uniquement **ses propres fichiers** de test : compilation + RED attendu (15.10) — jamais les suites de l'équipe |
 | RED CHECK (bugfix) | `qa` | Le seul test de reproduction, sur le code **non corrigé** : il doit échouer (15.5) |
-| QA — par cycle | `qa` | 1) suite **feature** complète (unit, integration, E2E, tags `slow` inclus) ; **si elle est KO → retour DEV immédiat, sans NR** ; 2) si OK, NR **impactées** (15.3) selon `testing.regression_at_qa` ; 3) conformité aux maquettes (§14) |
+| QA — par cycle | `qa` | Sélection du cycle (15.3), chaque cible **une seule fois** : 1) phase **feature** = tests du **lot courant** (unit, integration, E2E, tags `slow` inclus) + tests colocalisés des paquets modifiés ; **si elle est KO → retour DEV immédiat, sans NR** ; 2) si OK, phase **NR** = lots des lots précédents et lots `regression` dont le composant est touché, selon `testing.regression_at_qa` ; 3) conformité aux maquettes (§14) |
 | QA Agent | `qa` | Scope `agent` : jeu des scénarios `Exécution : AGENT` (Chrome, kubectl, fichiers…), **après** DEPLOY QUALIF et QA `feature` / `regression-full` VALIDATED, avant le plan de test humain (15.2c) |
-| NR complète | `qa` | Toute la suite (`commands.test` + E2E automatisés), au moment fixé par `testing.full_regression_at` (15.4) |
-| BUILD | `deployer` | **Compilation seulement** (`commands.build`). Aucun test : ils ont déjà été joués par QA sur le même arbre |
+| NR complète | `qa` | Lint + audit, puis toute la suite (`commands.test` + E2E automatisés) en **une passe** (ordre aléatoire, conditions de runner), au moment fixé par `testing.full_regression_at` (15.4) — **seule exécution de toute la suite sur le code livré** |
+| BUILD | `deployer` | **Compilation seulement** (`commands.build`). Aucun test : ils ont déjà été joués par QA sur le même code |
 | DEPLOY | `deployer` | Tests `smoke` de l'index (à défaut, `curl /health`) |
+| CI (pipeline) | GitHub / GitLab | **Compilation et livraison seulement** (`commands.ci`, `agents/infra.md` §3bis C12) : build, contrôles du compilateur, vérification des livrables. **Aucun test** |
 | GATE 4 | utilisateur | Procédures manuelles `tests/procedures/` (feature uniquement) |
 
-Une passe de tests complète n'est **jamais** lancée par un `dev-*`, le `test-writer` ni le `deployer`.
+Une passe de tests complète n'est **jamais** lancée par un `dev-*`, le `test-writer`, le `deployer` ni la CI.
 
 ### 15.2b Plan de test HTML du GATE
 
@@ -129,21 +130,88 @@ marque les issues dont les scénarios `AGENT` sont joués sans `ko` (affiché `�
 
 
 
-### 15.3 Sélection des NR impactées
+### 15.3 Sélection des tests d'un cycle QA (lot courant, lots précédents, NR impactées)
 
-Le diff du milestone est mappé sur les composants (`testing.components`, clé = composant, valeur = globs de
-chemins source). Sont sélectionnés : (a) les lots (et tests) `regression` de l'index dont le composant est touché,
-(b) les tests colocalisés des paquets/dossiers modifiés (résolus par `commands.test_targeted`, avec
-`{TARGETS}` remplacé par la liste de fichiers ou dossiers). Un changement de contrat BREAKING ou CHANGED
-sélectionne tous les tests des composants liés. Sans mapping ni `commands.test_targeted` : repli sur toute
-la NR unitaire.
+Principe : **un test n'est rejoué que si le code qu'il couvre a changé depuis qu'il a été validé.** Les tests des lots
+précédents ont été validés à leur lot ; ils ne sont rejoués que si le lot courant touche leur composant. La NR complète
+(15.4) rejoue tout une fois, sur le code livré : rien n'échappe à la vérification finale.
 
-`testing.regression_at_qa` :
-- `gated` (**défaut**) : NR impactées seulement si la suite feature est OK ;
-- `parallel` : suite feature et NR impactées en même temps (plus rapide, plus d'exécutions perdues) ;
-- `none` : aucune NR en QA — la NR complète (15.4) est alors la seule protection.
+**Entrées** (fournies par le teamleader dans l'ordre QA) : `Lot : <LOT-N | LOT-N.M>`, ses issues, et `Base : <sha>` = SHA
+de la **dernière unité validée**, lu dans `.claude/workflow-state.json` (`lots.items`) : sous-lot `LOT-N.M` avec M > 1 →
+`qa_sha` du sous-lot `LOT-N.(M-1)` ; sinon → `qa_sha` du lot précédent (`LOT-(N-1)`, SHA de sa dernière QA VALIDATED,
+écrit par le CDP). Les commits faits après cette QA (correctif de CI, version) entrent ainsi dans le diff du lot suivant.
+Premier lot, milestone sans lots ou `Base` absente / inconnue de git : `BASE=$(git merge-base origin/main HEAD)`. Sans
+lots, le « lot courant » est le milestone entier. Une reprise dans le même lot (nouveau cycle après REJECTED / NOT
+VALIDATED) garde la même base.
+
+**1. Fichiers du lot** : `git diff --name-only $BASE..HEAD`, moins les chemins `testing.doc_only` (15.6). Chaque fichier
+est classé, dans cet ordre :
+
+| Fichier | Effet |
+|---------|-------|
+| Dans le dossier d'un lot de test **du lot courant** (ligne de `tests/INDEX.md` dont `Feature` est une issue du lot) | neutre — ces lots sont joués de toute façon |
+| Dans les globs d'un composant (`testing.components`) | ce composant est **touché** |
+| Ailleurs (fichier partagé, racine, lockfile, config, migration, fixture ou helper de test, lot de test d'un autre lot…) | **tous les composants sont touchés** (défaut sûr) |
+
+Commandes (motifs passés en *pathspec* git : aucun glob n'est développé par le shell) :
+
+```bash
+cfg=.claude/project-config.json
+mapfile -t DOC < <(jq -r '(.testing.doc_only // ["*.md","docs/**",".claude/**","tests/INDEX.md","tests/METRICS.md","tests/procedures/**"])[]' $cfg)
+mapfile -t ALLG < <(jq -r '.testing.components // {} | .[] | if type=="array" then .[] else . end' $cfg)
+# composant C touché ?
+mapfile -t G < <(jq -r --arg c "$C" '.testing.components[$c] // empty | if type=="array" then .[] else . end' $cfg)
+[ ${#G[@]} -gt 0 ] && git diff --name-only "$BASE"..HEAD -- "${G[@]/#/:(glob)}" | grep -q . && echo "$C touché"
+# fichiers hors de tout composant et hors doc → retirer ensuite ceux des dossiers de lots du lot courant ; s'il en reste : tout est touché
+git diff --name-only "$BASE"..HEAD -- . "${ALLG[@]/#/:(exclude,glob)}" "${DOC[@]/#/:(exclude,glob)}"
+```
+
+**2. Sélection** :
+
+| Cible | Sélectionnée si | Phase |
+|-------|-----------------|-------|
+| Lots `feature` du lot courant (`Feature` = issue du lot courant ; pour un sous-lot `LOT-N.M`, issue de **ce** sous-lot) | toujours | feature |
+| Tests unitaires des paquets/dossiers **modifiés** (`commands.test_targeted`, `{TARGETS}` = ces dossiers) | toujours | feature |
+| Tests unitaires des autres paquets/dossiers **d'un composant touché** (`{TARGETS}` = les globs du composant) | leur composant est touché | NR |
+| Lots `feature` des **lots précédents** du milestone (sous-lots précédents du même lot compris) | leur composant est touché | NR |
+| Lots `regression` | leur composant est touché | NR |
+| Lot de `tests/` ou `e2e/` sans ligne d'index, ou sans `Composant` / composant inconnu de `testing.components` | toujours (repli sûr) | feature si c'est un test du lot, sinon NR |
+
+Les tests unitaires (colocalisés, hors `tests/INDEX.md`) sont des cibles **paquet** : la ligne « sans ligne d'index » ne
+les concerne pas. Un changement de contrat BREAKING ou CHANGED (`contracts/CHANGELOG.md`) touche tous les composants
+liés. **Sans `testing.components`** : repli — tous les lots `feature` du milestone et toute la NR unitaire (aucun gain,
+aucun risque). Sans `commands.test_targeted` : les tests unitaires d'un composant touché passent par `commands.test`
+(suite unitaire entière, sûr).
+
+**3. Une seule exécution par cible et par cycle** : la phase NR **exclut** les cibles déjà jouées par la phase feature
+(union des deux listes, jamais deux passages du même dossier ou paquet). Le rapport QA liste les lots sélectionnés et,
+pour chaque lot précédent ou `regression` non joué, la raison en une ligne (`composant non touché`).
+
+`testing.regression_at_qa` (phase NR) :
+- `gated` (**défaut**) : phase NR seulement si la phase feature est OK ;
+- `parallel` : les deux phases en même temps (plus rapide, plus d'exécutions perdues) ;
+- `none` : aucune phase NR en QA — la NR complète (15.4) est alors la seule protection.
+
+**Contrôle a posteriori** : un échec de la NR complète (15.4) sur un test **non sélectionné** à son lot est un défaut de
+sélection. `qa` le signale au rapport (`Selection : <test> manque au LOT-N — <fichier responsable>`) ; le teamleader
+le reporte dans `tests/METRICS.md` (colonne `manques`) et propose de corriger `testing.components`.
 
 ### 15.4 NR complète
+
+La CI ne joue aucun test (`agents/infra.md` §3bis C12) : la NR complète est **la seule exécution de toute la suite
+sur le code livré**. Règles :
+
+1. **Contenu** : `commands.lint` et `commands.audit` (une fois par milestone), puis toute la suite automatisée —
+   `commands.test` + E2E automatisés (unit, integration, E2E, tags `slow` inclus ; hors procédures `AGENT` / `HUMAIN`).
+2. **Une seule passe, robustesse comprise** : en **ordre aléatoire** quand la stack le permet (`go test -shuffle=on`,
+   `pytest -p randomly`, `vitest --sequence.shuffle`) et en **conditions de runner** (2 CPU : `taskset -c 0,1`, utilisateur
+   non root) — pas de passes séparées « ordre » et « charge ». Un test KO est relancé **une fois, seul, en ordre normal** :
+   il passe → nature `flaky` (dépendant de l'ordre ou de la charge), quarantaine + issue (15.7) ; il échoue encore → KO réel.
+3. **Code figé** : la NR porte sur le code présenté au GATE 4 (son `<sha>` au journal, 15.6). Après elle, seuls des commits
+   `testing.doc_only` et le numéro de version (BUILD, PUBLISH PROD) sont admis — `same_code` le vérifie ; tout autre
+   changement **invalide** la NR, qui est rejouée.
+4. **Réutilisation** : seulement une NR VALIDATED portant **le même code** (`same_code`, 15.6) — jamais un résultat d'un
+   autre scope (`feature`, lot) à sa place : la règle « lot déjà VALIDATED non rejoué » (15.9) ne s'applique pas à la NR.
 
 `testing.full_regression_at` :
 - `qualif` (**défaut**) : le CDP dispatche la NR complète à `qa` **en parallèle** de la chaîne
@@ -162,12 +230,44 @@ alors `qa` en `Scope : red-check` : ce seul test est exécuté sur le code non c
 passe, il ne reproduit pas le bug : retour au `test-writer` (hors comptage de cycles). Après le fix, QA relance
 ce test (doit passer) puis les NR du composant.
 
-### 15.6 Journal d'exécution (réutilisation par arbre git)
+### 15.6 Journal d'exécution (réutilisation sur un code identique)
 
-`_work/tests-ledger.md` (append-only, non tracké) : `<tree-hash> | <scope> | <verdict> | <date>`, avec
-`tree-hash = git rev-parse HEAD^{tree}` (working tree propre) ; le `<scope>` peut désigner un lot (`feature:integration/auth/login`). Avant d'exécuter un scope, `qa` cherche une ligne
-VALIDATED pour le même arbre et le même scope : si elle existe, il **réutilise** le résultat (ex. redispatch après
-un REVIEW REJECTED sans changement de code, ou NR complète déjà VALIDATED pour le mode `prod`).
+`_work/tests-ledger.md` (append-only, non tracké, conservé entre sessions) : `<sha> | <scope> | <verdict> | <date> | <log>`
+— `<sha>` = `git rev-parse HEAD` au moment de l'exécution (working tree propre obligatoire, sinon ni exécution
+journalisée ni réutilisation), `<scope>` peut désigner un lot (`feature:integration/auth/login`), `<log>` = sortie brute
+(15.11). Avant d'exécuter un scope, `qa` cherche une ligne VALIDATED de même scope dont le `<sha>` porte **le même code**
+que HEAD (`same_code <sha> HEAD`) : si elle existe, il **réutilise** le résultat (redispatch après un REVIEW REJECTED sans
+changement de code, commits de doc ou de version entre deux scopes, NR complète déjà VALIDATED pour le mode `prod`).
+
+**Même code** = aucune différence hors des chemins `testing.doc_only`, hors **numéro de version** de `version_file`
+(compteur `a` du BUILD, `X.Y.Z` écrit par PUBLISH PROD), à commandes du projet identiques. Fonction de référence
+(utilisée telle quelle par `qa`, `deploy` et la barrière CI) :
+
+```bash
+same_code() {   # same_code <rev-a> <rev-b> : code 0 = meme code
+  local a=$1 b=$2 cfg=.claude/project-config.json VF
+  git cat-file -e "$a^{commit}" 2>/dev/null && git cat-file -e "$b^{commit}" 2>/dev/null || return 1
+  VF=$(jq -r '.version_file // empty' "$cfg")
+  mapfile -t DOC < <(jq -r '(.testing.doc_only // ["*.md","docs/**",".claude/**","tests/INDEX.md","tests/METRICS.md","tests/procedures/**"])[]' "$cfg")
+  local EX=("${DOC[@]/#/:(exclude,glob)}"); [ -n "$VF" ] && EX+=(":(exclude,literal)$VF")
+  git diff --quiet "$a" "$b" -- . "${EX[@]}" || return 1
+  [ "$(git show "$a:$cfg" 2>/dev/null | jq -c .commands)" = "$(git show "$b:$cfg" 2>/dev/null | jq -c .commands)" ] || return 1
+  [ -z "$VF" ] && return 0
+  _norm() { case "$VF" in *.json) jq -S 'del(.version)' ;; *.toml) grep -vE '^[[:space:]]*version[[:space:]]*=' ;; *) cat >/dev/null ;; esac; }
+  [ "$(git show "$a:$VF" 2>/dev/null | _norm)" = "$(git show "$b:$VF" 2>/dev/null | _norm)" ]
+}
+```
+
+- `version_file` : `.json` → seule la clé `version` est ignorée ; `.toml` → seules les lignes `version = …` ; tout autre
+  fichier (fichier de version dédié : `VERSION`…) est ignoré en entier. Version rangée ailleurs (autre clé) : les commits
+  de version comptent comme du code — le scope est rejoué (sûr, plus lent) ; le signaler au teamleader.
+- Un commit qui ne touche que `testing.doc_only` (RETEX, `workflow-state.json`, `tests/INDEX.md`, CHANGELOG) ou le numéro
+  de version **ne change pas le code** : rien n'est rejoué. Tout autre fichier le change : le scope est rejoué.
+- `testing.doc_only` (`project-config.json`, liste de globs git) ne doit contenir **que** des fichiers sans effet sur le
+  build ni les tests. Un projet qui embarque sa doc dans le binaire (`go:embed`, site généré depuis `docs/`) retire ces
+  chemins de la liste. Défaut : `*.md` (fichiers Markdown **à la racine** seulement — README, CHANGELOG, ARCHITECTURE…),
+  `docs/**`, `.claude/**`, `tests/INDEX.md`, `tests/METRICS.md`, `tests/procedures/**`.
+- Les lignes antérieures (clé `tree-hash`, qui n'est pas un commit) échouent à `same_code` : ignorées, sans migration.
 
 ### 15.7 Classement des échecs et métriques
 
@@ -182,7 +282,8 @@ Chaque test en échec du rapport QA reçoit une **nature** :
 | `flaky` | passe à la relance — **une relance maximum**, puis passage en `quarantaine` dans l'index |
 
 À chaque verdict QA, le CDP ajoute une ligne à `tests/METRICS.md` : date, milestone, feature, cycle, verdict,
-nombre d'échecs par nature. Ce journal donne le **taux réel de retours dus à la régression** et permet de choisir
+nombre d'échecs par nature, et `manques` (échecs de la NR complète sur un test non sélectionné à son lot, 15.3 —
+`0` hors NR complète). Ce journal donne le **taux réel de retours dus à la régression** et permet de choisir
 `regression_at_qa` et `full_regression_at` avec des chiffres.
 
 ### 15.8 Scopes optionnels
@@ -190,7 +291,8 @@ nombre d'échecs par nature. Ce journal donne le **taux réel de retours dus à 
 Le planner fixe `test_scopes` dans le plan : `perf` si un critère d'acceptation porte sur la performance
 (seuils dans `testing.perf`), `security` si une préoccupation de `security.concerns` est touchée
 (`commands.audit`). Sans mention, ces scopes ne sont pas joués. `lint` et `typecheck` sont joués par les
-`dev-*` (boucle DEV) ; `audit` une fois par milestone, par QA, avant la NR complète. `agent` n'est pas décidé par le planner : il est ordonné par le teamleader (`QA AGENT : <LOT-N|milestone>`) dès qu'un scénario `AGENT` existe dans le périmètre (15.2c).
+`dev-*` (boucle DEV) ; `lint` et `audit` une fois par milestone, par QA, en tête de la NR complète (15.4) — la CI
+n'en joue aucun (`agents/infra.md` §3bis C12). `agent` n'est pas décidé par le planner : il est ordonné par le teamleader (`QA AGENT : <LOT-N|milestone>`) dès qu'un scénario `AGENT` existe dans le périmètre (15.2c).
 
 ### 15.9 Exécution par lot et progression
 
@@ -207,7 +309,8 @@ QA EN COURS — lot 3/12 (integration/auth/login) — 148/612 tests, 2 KO
 - **Plancher** : sous ~100 tests au total, un seul lot (pas de découpage — le coût de démarrage dépasserait le gain).
 - Le teamleader relaie chaque jalon à l'utilisateur en **une ligne** ; il peut ordonner l'arrêt du run si l'utilisateur
   le demande. Sans ordre d'arrêt, tous les lots sont joués : le rapport liste tous les échecs d'un coup.
-- Le journal (15.6) est tenu **par lot** : un lot VALIDATED sur le même arbre git n'est pas rejoué.
+- Le journal (15.6) est tenu **par lot** : un lot VALIDATED sur le même code n'est pas rejoué — **sauf dans la NR
+  complète**, qui rejoue tout (15.4).
 
 ### 15.10 Durée des tests : chaîne native, petits paquets, runner réglé, tests ciblés
 
@@ -266,16 +369,41 @@ module pytest-xdist) : une unité monolithique sérialise toute la suite.
 |-------|-------|-----------------|
 | `dev-*` | Tests liés à ses fichiers modifiés : `commands.test_related` (`{FILES}` = fichiers source modifiés — ex. `npx vitest related --run {FILES}`), sinon `commands.test_targeted` sur les paquets/dossiers touchés (`go test ./internal/foo -run <Motif>`, `pytest tests/foo -k <motif>`). Go : sans `-race`, sauf si le code touché est concurrent | La suite complète, même « pour vérifier » ; les scénarios `AGENT` (Chrome, kubectl… : réservés à `qa`, scope `agent`) |
 | `test-writer` | Ses propres fichiers de test : compilation, puis RED attendu (ou vert si le code existe déjà) | Les suites de l'équipe ; les scénarios `AGENT` |
-| `qa` | Les suites complètes, par lot (15.9), avec `-race`/`-count=1`, build, audits ; tient le journal (15.6). Scope `agent` : seule à jouer les scénarios `AGENT` avec leurs outils (Chrome, kubectl…, 15.2c), après QUALIF | — |
-| `deployer` | `smoke` (15.2) | Toute autre suite |
-| CI (pipeline) | La suite complète, à chaque push/PR : **garantie finale** indépendante des agents | — |
+| `qa` | La sélection du cycle (15.3) et la NR complète (15.4), par lot (15.9), avec `-race`/`-count=1`, build, lint et audit (NR) ; tient le journal (15.6). Scope `agent` : seule à jouer les scénarios `AGENT` avec leurs outils (Chrome, kubectl…, 15.2c), après QUALIF | — |
+| `deployer` | `smoke` (15.2) ; `commands.ci` en local pour reproduire un échec de CI | Toute autre suite |
+| CI (pipeline) | Compilation et livraison (`commands.ci`, `agents/infra.md` §3bis C12) | Tout test, le lint, l'audit |
 
-- **CI locale = CI distante** : `qa` lance `commands.ci` (la même commande que la CI), signale tout écart local / CI et tout test dépendant de l'ordre ou de la charge (`agents/qa.md` §5bis).
+- **Rôle de la CI** : garantir que le code fourni **compile** et qu'il est **correctement livré** (version, livrables,
+  Release). Les tests fonctionnels sont garantis par `qa` (QA par lot, NR complète) et par la QUALIF. `qa` ne lance pas
+  `commands.ci`.
 - Les scénarios `AGENT` et `HUMAIN` (`tests/procedures/`) sont des procédures `.md` : hors `{TEST_CMD}` et hors CI,
   jamais comptés dans une suite automatisée ; leur pré-jeu Chrome est un scope `qa` distinct (15.2c).
-- **Seuls `qa` (en cours de milestone) et la CI (garantie à la livraison) jouent la suite complète.** Ni `dev-*`, ni
-  `test-writer`, ni le teamleader ne la lancent.
-- Une suite complète tourne **une fois par arbre git** (journal 15.6) et jamais deux en même temps sur le même
+- **Seul `qa` joue la suite complète** (NR complète, 15.4). Ni `dev-*`, ni `test-writer`, ni le teamleader, ni la CI ne
+  la lancent.
+- Une suite complète tourne **une fois par état du code** (journal 15.6) et jamais deux en même temps sur le même
   dépôt (CPU partagé, fichiers de travail communs).
 - Un `dev-*` qui soupçonne un effet de bord large (refactoring transverse, contrat partagé) l'écrit dans son DONE
-  (`Impact large : <zones>`) : c'est QA qui élargit, pas le dev.
+  (`Impact large : <zones>`) : c'est QA qui élargit, pas le dev — les composants de ces zones sont traités comme
+  **touchés** (15.3).
+
+### 15.11 Preuves d'exécution
+
+La CI ne rejoue plus les tests : le verdict de `qa` est la seule preuve fonctionnelle. Tout `QA DONE` des scopes
+`feature`, `regression-full`, `red-check` et `perf` porte **l'une** de ces deux lignes :
+
+```
+Preuves : <n> tests exécutés, <k> KO, code de sortie <c>, sha <HEAD court> — sortie : _work/reports/qa-logs/qa-<horodatage>.log
+Preuves : réutilisé — journal <sha> | <scope> | <date> — sortie : <log de la ligne reprise>
+```
+
+(une exécution partielle — une partie des lots reprise du journal — donne la première forme, `n` comptant les tests
+réellement exécutés, et le rapport liste les lignes reprises). Hors de cette liste : `agent` prouve par son fichier de
+résultats (`qa-agent__….json`, 15.2c) ; `session` et l'audit (`security`) donnent la commande et son code de sortie dans
+leur réponse courte.
+
+Les sorties brutes vont dans `_work/reports/qa-logs/` (conservé entre sessions, comme le journal — jamais `_work/tmp/`,
+purgé à chaque session). Le rapport reprend, pour chaque lot exécuté, la commande lancée et son code de sortie. Le
+teamleader **renvoie le DONE** (sans le traiter, hors comptage de cycles) si la ligne manque ; si `n` vaut 0 alors que
+la sélection n'est pas vide (forme « exécutés ») ; si le fichier de sortie n'existe pas ; si la ligne de journal citée
+n'existe pas (forme « réutilisé ») ; ou si un verdict VALIDATED sans réserve accompagne `k > 0` hors quarantaine et
+hors `flaky`.

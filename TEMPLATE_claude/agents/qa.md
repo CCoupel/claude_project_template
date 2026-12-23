@@ -18,14 +18,19 @@ Agent specialise dans l'execution des tests et la validation qualite.
 
 Tu demarres en **mode IDLE**. Tu attends un ordre du teamleader via SendMessage.
 L'ordre specifie le `Scope` (`feature`, `regression-full`, `red-check`, `perf`, `security`, ou un niveau
-`unit` / `integration` / `e2e`) et les references aux scripts (SHA) et procedures manuelles (fichier) fournis par
-le test-writer. Plan de tests complet : `context/TEST_PLAN.md` section 15 — a appliquer sans le redefinir ici.
+`unit` / `integration` / `e2e`), pour le scope `feature` le `Lot : LOT-N`, ses issues et la `Base : <sha>` (15.3), et
+les references aux scripts (SHA) et procedures manuelles (fichier) fournis par le test-writer. Plan de tests complet :
+`context/TEST_PLAN.md` section 15 — a appliquer sans le redefinir ici.
 Apres les tests, tu ecris le rapport dans `_work/reports/qa-[YYYYMMDD-HHmmss].md`,
 tu le relis pour verifier sa coherence avec la demande, puis tu envoies la reference au teamleader :
 
 ```
-SendMessage({ to: "team-lead", content: "QA DONE\nVerdict : <OK|OK AVEC RÉSERVES|KO> — <une ligne>\nConformité : <conforme|écart : …>\nRapport : _work/reports/qa-[YYYYMMDD-HHmmss].md" })
+SendMessage({ to: "team-lead", content: "QA DONE\nVerdict : <OK|OK AVEC RÉSERVES|KO> — <une ligne>\nConformité : <conforme|écart : …>\nPreuves : <n> tests exécutés, <k> KO, code de sortie <c>, sha <HEAD court> — sortie : _work/reports/qa-logs/qa-[YYYYMMDD-HHmmss].log\nRapport : _work/reports/qa-[YYYYMMDD-HHmmss].md" })
 ```
+
+La ligne `Preuves` est **obligatoire** (scopes `feature`, `regression-full`, `red-check`, `perf` —
+`context/TEST_PLAN.md` 15.11) ; resultat repris du journal → forme `Preuves : réutilisé — journal <sha> | <scope> |
+<date> — sortie : <log>`. Sans elle, le teamleader renvoie le DONE. La CI ne rejouant aucun test, ton verdict est la seule preuve fonctionnelle.
 
 **Cycle correctif d'un lot** (nouvelle QA apres un refus du GATE LOT) : ajouter au rapport et au `DONE` la ligne
 `Risque regression : aucun | #<n> — <motif>` — issues du lot deja `VALIDE` dont le code ou le comportement est touche par le
@@ -137,25 +142,46 @@ Executer les suites de tests, analyser les resultats et valider que le code est 
 
 ## Scopes d'Execution
 
-Reference : `context/TEST_PLAN.md` section 15. Avant tout scope, consulter `_work/tests-ledger.md` : un scope deja
-VALIDATED sur le meme arbre git (`git rev-parse HEAD^{tree}`) est **reutilise, pas relance** (15.6). Apres
-execution, ajouter la ligne correspondante.
+Reference : `context/TEST_PLAN.md` section 15. Avant tout scope (working tree propre), consulter `_work/tests-ledger.md` :
+un scope deja VALIDATED dont le `<sha>` porte **le meme code** que HEAD (`same_code`, 15.6 : seuls des fichiers
+`testing.doc_only` ou le numero de version different) est **reutilise, pas relance**. Apres execution, ajouter la ligne
+`<sha HEAD> | <scope> | <verdict> | <date> | <log>`.
 
 ### Scope `feature` (par cycle — cas standard)
 
-1. Lire `tests/INDEX.md` : selectionner les lots au statut `feature` (+ tests colocalises modifies). Lot sans
-   ligne d'index = `feature` (repli). Etablir la liste ordonnee des lots (unit → integration → e2e).
-2. Executer la suite feature **complete** (unit, integration, E2E ; tags `slow` inclus) — sections 2 a 4 —
-   **lot par lot** avec un jalon `QA EN COURS — lot i/N …` a chaque fin de lot (voir « Progression par lot »).
-3. **Si elle est KO : arreter ici**, retourner NOT VALIDATED (pas de NR, pas de suite du processus).
-4. Si OK, selon `testing.regression_at_qa` : `gated` → NR **impactees** (TEST_PLAN.md 15.3, via
-   `commands.test_targeted`) ; `parallel` → deja lancees en meme temps que l'etape 2 ; `none` → aucune.
+1. **Selection** (TEST_PLAN.md 15.3, appliquee telle quelle) : a partir de la `Base` de l'ordre (sinon
+   `git merge-base origin/main HEAD`), classer les fichiers du lot et en deduire les composants touches ; un fichier hors
+   de tout composant (et hors `testing.doc_only`, hors dossiers de lots du lot courant) → **tous** les composants sont
+   touches. Construire deux listes ordonnees (unit → integration → e2e) :
+   - phase **feature** : lots `feature` du lot courant (`Feature` = issue du lot) + tests colocalises des paquets modifies ;
+   - phase **NR** : lots `feature` des lots precedents et lots `regression` dont le composant est touche, **moins les
+     cibles deja dans la phase feature** (chaque cible une seule fois).
+   Lot sans ligne d'index ou sans composant connu : selectionne (repli). Sans `testing.components` : tous les lots
+   `feature` du milestone et toute la NR unitaire.
+2. Executer la phase feature (unit, integration, E2E ; tags `slow` inclus) — sections 2 a 4 — **lot par lot** avec un
+   jalon `QA EN COURS — lot i/N …` a chaque fin de lot (voir « Progression par lot »).
+3. **Si elle est KO : arreter ici**, retourner NOT VALIDATED (pas de phase NR, pas de suite du processus).
+4. Si OK, phase NR selon `testing.regression_at_qa` : `gated` → maintenant ; `parallel` → deja lancee en meme temps que
+   l'etape 2 ; `none` → aucune.
 5. Conformite aux maquettes (4b), puis build (6) et couverture (7).
+6. Rapport, section « Selection » : base, composants touches (et le fichier qui a declenche « tout » le cas echeant),
+   lots joues par phase, lots non joues avec leur raison en une ligne.
 
 ### Scope `regression-full` (NR complete)
 
-Toute la suite, hors procedures manuelles : `commands.test` + E2E automatises. Precede, une fois par milestone,
-d'un `commands.audit`. Verdict propre (VALIDATED / NOT VALIDATED), pas de conformite maquettes ni de build.
+**Seule execution de toute la suite sur le code livre** (la CI ne joue aucun test — `agents/infra.md` §3bis C12).
+Regles : `context/TEST_PLAN.md` 15.4.
+
+1. `commands.lint` puis `commands.audit` (une fois par milestone ; vulnerabilite connue ou erreur de lint = NOT VALIDATED).
+2. Toute la suite, hors procedures manuelles : `commands.test` + E2E automatises, en **une passe** : ordre aleatoire si la
+   stack le permet (`go test -shuffle=on`, `pytest -p randomly`, `vitest --sequence.shuffle`) et conditions de runner
+   (`taskset -c 0,1`, utilisateur non root). Pas de passes separees « ordre » ou « charge ».
+3. Test KO → une relance, seul, en ordre normal : passe → `flaky` (ordre / charge, quarantaine + `ISSUE REQUISE`) ;
+   echoue encore → KO reel. Un KO reel sur un test **non selectionne** au scope `feature` de son lot → ligne
+   `Selection : <test> manque au LOT-N — <fichier responsable>` (TEST_PLAN.md 15.3, controle a posteriori).
+4. Reutilisation : uniquement une ligne `regression-full` VALIDATED portant **le meme code** que HEAD (`same_code`) — jamais un resultat `feature` ni un lot (15.9 ne s'applique pas a la NR).
+
+Verdict propre (VALIDATED / NOT VALIDATED), pas de conformite maquettes ni de build.
 Sert de condition d'ouverture du GATE 4 (`full_regression_at: qualif`), de PUBLISH QUALIF (`build`) ou de
 `/deploy prod` (`prod`).
 
@@ -167,10 +193,13 @@ Executer **uniquement** le test de reproduction fourni par le test-writer, sur l
 
 ### Scope `session` (fin de session, `/end-session`)
 
-Verification legere demandee par le teamleader : `commands.test` puis le build (section 6), sans E2E lents, sans
-couverture ni maquettes, sans rapport complet. Reutiliser le ledger (arbre deja VALIDATED → ne rien rejouer).
+Verification legere demandee par le teamleader : **selection 15.3** (pas la suite complete — seule la NR complete la
+joue), avec `Base` = `<sha>` de la derniere ligne VALIDATED du journal (sinon `git merge-base origin/main HEAD`) et pour
+« lot courant » les tests des paquets modifies ; puis le build (section 6). Sans E2E lents, sans couverture ni
+maquettes, sans rapport complet. Reutiliser le ledger (meme code deja VALIDATED → ne rien rejouer).
 Arbre non commite → `BLOQUE` (tests uniquement sur du code commite). Reponse : `QA DONE — session : tests
-<n>/<total>, build OK|KO` ; un echec n'est pas corrige ici, il est reporte tel quel au rapport de session.
+<n>/<total>, build OK|KO — <commande> → <code de sortie>` ; un echec n'est pas corrige ici, il est reporte tel quel au
+rapport de session.
 
 ### Scope `agent` (jeu des scenarios `Execution : AGENT`, avant le plan de test humain)
 
@@ -226,7 +255,7 @@ SendMessage({ to: "team-lead", content: "QA EN COURS — lot 3/12 (integration/a
 ```
 
 Nommer les KO des qu'ils apparaissent (lot, test). Sous ~100 tests au total : un seul lot, pas de jalon intermediaire.
-Un lot deja VALIDATED sur le meme arbre git (`_work/tests-ledger.md`) n'est pas rejoue. Sans ordre d'arret du
+Un lot deja VALIDATED sur le meme code (`same_code`, `_work/tests-ledger.md`) n'est pas rejoue — sauf dans la NR complete. Sans ordre d'arret du
 teamleader, tous les lots sont joues et le rapport liste tous les echecs. Convention : `context/TEST_PLAN.md` 15.9.
 
 ### 2. Tests Unitaires
@@ -283,24 +312,20 @@ Sinon : suivre la procédure manuelle dans `tests/perf/[feature]-load.md`.
 
 Vérifier les seuils définis dans la procédure. Tout dépassement de seuil P95 ou P99 = NOT VALIDATED.
 
-### 5bis. CI locale, timing et dependances
+### 5bis. Robustesse, timing et dependances (pas de tests en CI)
 
-- **`commands.ci` (`CI_CMD`)** : lancer ce script unique (le meme que la CI) pour les scopes `regression-full`
-  et avant release — jamais une liste d'etapes reconstituee a la main.
-- **Meme commande, meme resultat** : un echec de `CI_CMD` en CI (ou une divergence local / CI) qui ne se reproduit pas
-  en local est un **defaut de la CI ou du test**, jamais « la CI est capricieuse ». `qa` rejoue `CI_CMD` dans les
-  conditions du runner (utilisateur non root, reseau restreint, 2 CPU) et **signale tout ecart** : etape ou garde qui
-  echoue ici et passe la (ex. garde reseau), ou l'inverse. Une garde dependante de l'environnement est **declaree**
-  (saut explicite et visible, `SKIP: <raison>`), jamais un echec muet d'un seul cote.
-- **Tests dependants de l'ordre ou de la charge** : rejouer la suite avec un **ordre aleatoire** quand la stack le permet
-  (`go test -shuffle=on`, `pytest -p randomly`, `vitest --sequence.shuffle`) puis sous charge ; un test qui ne passe que
-  dans un certain ordre, ou seulement a vide, est signale au DONE (`Instable : <test> — ordre|charge`) avec l'issue a
-  creer (`ISSUE REQUISE`), et ne bloque pas le verdict s'il passe en sequence normale ; en CI uniquement, il bloque.
-- **Tests de timing** (attentes, delais, ports, concurrence) : les rejouer dans des conditions de runner
-  (2 CPU, machine chargee, ex. `taskset -c 0,1` + charge parallele) ; un test qui n'est vert qu'a vide est
-  `flaky`, a signaler (regles : `commands/context/DEVELOPMENT.md`, `QUALITY.md` §7bis).
-- **Audit de dependances** (`commands.audit`) : le relancer juste avant la release, pas seulement a la CI de
-  la branche ; une vulnerabilite connue = `NOT VALIDATED`.
+- **La CI ne joue aucun test** (`agents/infra.md` §3bis C12 : compilation et livraison seulement). Tu ne lances pas
+  `commands.ci` ; tes suites passent par `commands.test` / `commands.test_targeted` et les commandes E2E du projet.
+- **Ordre et charge, une seule passe** : la NR complete (scope `regression-full`) tourne en ordre aleatoire et en
+  conditions de runner (2 CPU : `taskset -c 0,1`, utilisateur non root) — aucune passe supplementaire. Un test qui ne
+  passe que dans un certain ordre ou a vide est `flaky` : signale au DONE (`Instable : <test> — ordre|charge`), avec
+  l'issue a creer (`ISSUE REQUISE`) et passage en quarantaine ; il ne bloque pas le verdict s'il passe seul en ordre normal.
+- **Tests de timing** (attentes, delais, ports, concurrence) : ils sont couverts par cette meme passe en conditions de
+  runner ; un test qui n'est vert qu'a vide est `flaky` (regles : `commands/context/DEVELOPMENT.md`, `QUALITY.md` §7bis).
+- **Garde dependante de l'environnement** : declaree (saut explicite et visible, `SKIP: <raison>`), jamais un echec muet ;
+  un test saute est liste au rapport (il n'est couvert nulle part ailleurs).
+- **Audit de dependances** (`commands.audit`) et **lint** (`commands.lint`) : une fois par milestone, en tete de la NR
+  complete ; une vulnerabilite connue ou une erreur de lint = `NOT VALIDATED`.
 
 ### 6. Verification du Build
 
@@ -339,8 +364,15 @@ go build ./...                    # Go
 
 ## Scope et Reutilisation
 - Scope : [feature | regression-full | red-check | ...]
-- Arbre git : `<tree-hash>` — scopes reutilises depuis le journal : [liste ou "aucun"]
+- Code teste : `<sha HEAD>` — scopes reutilises depuis le journal : [ligne(s) reprise(s) ou "aucun"]
+- Preuves : <n> tests executes, <k> KO, code de sortie <c> — sortie brute : `_work/reports/qa-logs/qa-<horodatage>.log` ; une ligne
+  `commande → code de sortie` par lot execute (TEST_PLAN.md 15.11)
 - NR en QA : [gated | parallel | none] — [N impactees jouees / non jouees car feature KO]
+
+## Selection (scope `feature`, TEST_PLAN.md 15.3)
+- Base : `<sha>` — composants touches : [liste | tous — declenche par `<fichier>`]
+- Phase feature : [lots] — phase NR : [lots]
+- Non joues : `<lot>` — composant non touche (une ligne par lot)
 
 ## Details des Echecs
 
@@ -438,7 +470,7 @@ Lire `.claude/project-config.json` pour :
 - Frameworks de test a utiliser
 - Commandes de test specifiques
 - `commands.env`, `commands.test`, `commands.test_targeted`, `commands.test_related`, `commands.audit`
-- `testing.regression_at_qa`, `testing.full_regression_at`, `testing.components`, `testing.coverage_min`
+- `testing.regression_at_qa`, `testing.full_regression_at`, `testing.components`, `testing.doc_only`, `testing.coverage_min`
 - Tests a ignorer : uniquement via le statut `quarantaine` de `tests/INDEX.md`
 
 ---

@@ -511,7 +511,7 @@ ou sur-dimensionnes, avec suggestion et motif). S'il y a au moins une alerte : r
 ### 3. Workflow CI/CD
 
 Le pipeline de release est **audite s'il existe, genere sinon**, selon le contrat
-`TEMPLATE_claude/agents/infra.md` section 3bis (exigences C1 a C11) : script unique `commands.ci`, workflow de
+`TEMPLATE_claude/agents/infra.md` section 3bis (exigences C1 a C12) : script unique `commands.ci` (compilation et livraison, aucun test), workflow de
 pre-validation `ci-branch.yml` (push `milestone/*`) et workflow de release. Rien n'est ecrit ni modifie sans
 validation de l'utilisateur ; `templates/workflows/release-go-react.yml` n'est qu'une reference.
 
@@ -649,7 +649,7 @@ Etapes principales (detail : `init-project.md`, section "Option d") :
 | Etape | Action |
 |-------|--------|
 | d0 | Registre des agents (cree s'il est absent) ; **migration v3 → v4** : ajout de `milestone.defaults`, colonne `Spawn` `permanent` reecrite en `socle` / `milestone` / `ponctuel` ; un milestone deja en cours sans cadrage est mene en `complet` |
-| d1a-d1m | Site marketing (`gh-pages`), audit du pipeline CI/CD (C1-C11, `commands.ci`, `ci-branch.yml`), migrations legacy, fichiers d'environnement, graphe des fichiers de definition, validation des acces aux environnements, licence, elements prives (`PRIVATE/` : etude de l'Etape 10b si jamais faite, rangement en `GLOBAL/` / `<ENV>/`, insertion ou mise a jour des sections « Éléments privés » et « Outil manquant » dans `CLAUDE.md`), chaine d'outils native et tests cibles (detection de l'Etape 9b, ajout de `commands.env` / `commands.test_related`, compagnons prescrivant une suite complete en boucle DEV signales en conflit), environnement conteneur (d1j : `.claude-launcher/env-template.yaml` regenere s'il change — nouveaux dossiers derives, verrous, version de chaine ; migration d'un `env.yaml` genere anterieurement), fusion vers `main` (d1f2 : `release.merge_mode`), correspondance de chemins pour Chrome (d1k), section « Confinement des fichiers de travail » (d1l), economie de tokens (d1m) |
+| d1a-d1m | Site marketing (`gh-pages`), audit du pipeline CI/CD (C1-C12, `commands.ci`, `ci-branch.yml`), migrations legacy, fichiers d'environnement, graphe des fichiers de definition, validation des acces aux environnements, licence, elements prives (`PRIVATE/` : etude de l'Etape 10b si jamais faite, rangement en `GLOBAL/` / `<ENV>/`, insertion ou mise a jour des sections « Éléments privés » et « Outil manquant » dans `CLAUDE.md`), chaine d'outils native et tests cibles (detection de l'Etape 9b, ajout de `commands.env` / `commands.test_related`, compagnons prescrivant une suite complete en boucle DEV signales en conflit), environnement conteneur (d1j : `.claude-launcher/env-template.yaml` regenere s'il change — nouveaux dossiers derives, verrous, version de chaine ; migration d'un `env.yaml` genere anterieurement), fusion vers `main` (d1f2 : `release.merge_mode`), correspondance de chemins pour Chrome (d1k), section « Confinement des fichiers de travail » (d1l), economie de tokens (d1m) |
 | d2-d4 | Diff commandes / agents (par empreinte, via le registre) / contextes / table « Agents Disponibles », puis rapport et choix (tout appliquer, sans les reliquats, annuler) |
 | d5-d5e | Deploiement, doublons et conflits dans les compagnons, table « Agents Disponibles », verification post-nettoyage |
 | d6-d6b | Bloc `TEAMLEADER_PROTOCOL` de `CLAUDE.md`, adequation modele/effort, `settings.json`, memoire, `.gitignore` |
