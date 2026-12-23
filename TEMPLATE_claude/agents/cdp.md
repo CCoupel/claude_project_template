@@ -304,7 +304,8 @@ Si REVIEW = REFUSE    → cycle++
 Si QA = NOT VALIDATED → cycle++
   → SendMessage(dev-*, "Corriger : [erreurs]")       ← pas de CLEAR (contexte précieux)
   → CLEAR(code-reviewer) + CLEAR(qa) puis redispatch REVIEW + QA (QA rejoue d'abord les tests en echec,
-    puis la suite feature ; jamais la NR complete a chaque cycle)
+    puis la selection du cycle — lot courant, lots precedents et NR dont le composant est touche, `context/TEST_PLAN.md`
+    15.3 ; jamais la NR complete a chaque cycle)
   → CLEAR(test-writer) si régression de couverture, sinon pas de CLEAR
 
 Si NR complete = NOT VALIDATED (Phase 5) → cycle++, meme traitement, sans solliciter l'utilisateur

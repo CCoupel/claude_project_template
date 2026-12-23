@@ -62,10 +62,17 @@ SendMessage({ to: "deployer", content: "
 [Si `testing.full_regression_at` est `qualif` (defaut) ou `build` — milestone avec lots : au DERNIER lot seulement
  (les lots precedents n'ont que la QA du lot) ; la NR doit etre VALIDATED avant Q1/Q2 : plus rien ne change apres]
 SendMessage({ to: "qa", content: "
-  Scope : regression-full sur la branche [branche] (NR complete, precedee de `commands.audit` une
-  fois par milestone). Reutilise _work/tests-ledger.md si l'arbre est inchange.
-  Retourne : VALIDATED / NOT VALIDATED + rapport detaille (echecs classes par nature).
+  Scope : regression-full sur la branche [branche] (NR complete, TEST_PLAN.md 15.4 : lint + audit une fois par
+  milestone, puis toute la suite en une passe, ordre aleatoire, conditions de runner). Seule execution de toute la
+  suite sur le code livre — reutilisation uniquement d'une NR portant le meme code (`same_code`, 15.6).
+  Retourne : VALIDATED / NOT VALIDATED + ligne Preuves (15.11) + rapport detaille (echecs classes par nature, lignes
+  `Selection : … manque` le cas echeant).
 " })
+// DONE recu : controle Preuves (comme le verdict qa de la Phase 3) ; `Selection : … manque` → colonne `manques` de
+// tests/METRICS.md + proposition de correction de `testing.components` a l'utilisateur.
+// NR VALIDATED = condition du GATE 4 tant que le code ne change pas (`same_code`, TEST_PLAN.md 15.6) : seuls des commits
+// `testing.doc_only` (RETEX, etat, index) et de version (BUILD, PUBLISH PROD) sont admis ensuite ; tout autre commit
+// invalide la NR (a rejouer).
 
 SendMessage({ to: "doc-updater", content: "
   DOC FINALIZE — completer la documentation initiee en Phase 4.
@@ -182,6 +189,10 @@ Selon la reponse utilisateur :
   Rubrique `A trancher` non vide → une `AskUserQuestion` par element (migrer vers `<document>` / laisser dans MEMORY),
   puis ordre de rattrapage dans le meme commit (`git commit --amend` interdit : nouveau commit `docs(retex)` si deja fait).
   Objectif : **apres la PROD, plus rien a commiter** (`/end-session` n'a plus de documentation ni de memoire a ecrire).
+  **Le RETEX ne touche que des chemins `testing.doc_only`** (`context/TEST_PLAN.md` 15.6 : `.claude/**`, Markdown a la
+  racine, `docs/**`…) : ainsi le code ne change pas (`same_code`), la NR complete reste valable et la barriere CI avant merge
+  n'a rien a recompiler. L'ordre `DOC RETEX` le rappelle ; un document cible hors de cette liste → le signaler a
+  l'utilisateur au lieu de l'ecrire (sinon NR a rejouer avant la PROD).
   Phase 6 (PROD) — les branches residuelles (milestone, PR mergees) sont supprimees en local et en remote en fin de deploiement reussi (`deploy.md`, Etape 6)
   **Enchainement immediat apres le RETEX `DONE`** — aucune nouvelle question, aucune commande utilisateur : lancer la Phase 6
   (validation infra, puis ordre `deployer`) = **`PUBLISH PROD`** (fusion vers `main`, tag officiel `vX.Y.Z`, rebuild CI)
@@ -248,7 +259,7 @@ SendMessage({ to: "infra", content: "
   infra.md)
 
 **Mode `testing.full_regression_at == prod`** : avant ce dispatch, verifier dans `_work/tests-ledger.md` une NR
-complete VALIDATED pour l'arbre courant ; sinon dispatcher `qa` (`Scope : regression-full`) et **refuser
+complete VALIDATED portant le meme code que HEAD (`same_code`, `context/TEST_PLAN.md` 15.6) ; sinon dispatcher `qa` (`Scope : regression-full`) et **refuser
 `/deploy prod`** tant qu'elle n'est pas VALIDATED.
 
 **Dispatch systematique du deploiement, quel que soit le type de workflow (y compris Hotfix — voir aussi section

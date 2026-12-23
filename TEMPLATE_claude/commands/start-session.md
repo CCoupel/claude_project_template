@@ -223,7 +223,7 @@ interruption ») :
 4. **Reprendre la phase interrompue depuis son début** : une phase `in_progress` est rejouée entièrement (le travail
    d'un teammate tué n'est fiable que s'il a été commité ; chaque ordre indique les commits déjà présents). Les phases
    et les lots `completed` ne sont jamais rejoués ; `_work/tests-ledger.md` évite de relancer un scope de tests déjà
-   VALIDATED sur un arbre inchangé.
+   VALIDATED sur le même code (`context/TEST_PLAN.md` 15.6).
 5. **Sous-agents orphelins** : aucun `sub-planner-*` / `sub-reviewer-*` / `sub-qa-*` ne survit au terminal ; les
    délégations en cours sont relancées avec la phase.
 

@@ -111,8 +111,8 @@ Si aucun changement documentaire → passer directement à l'étape 1 sans messa
    `AskUserQuestion` : `"Changements non commités — que faire ?"` — options : **Commiter** (Recommandé) → ordre
    `SESSION COMMIT : <message conventionnel>` a `deployer` / **Stasher** → `git stash push -u -m "end-session <date>"`
    par le teamleader (operation HEAD) / **Laisser en l'état**.
-2. **Tests + build** — ordre a `qa` : `Scope : session` (tests + build, reutilisation du
-   `_work/tests-ledger.md` si l'arbre est deja VALIDATED). Arbre laisse sale → `qa` repond `BLOQUE` (tests
+2. **Tests + build** — ordre a `qa` : `Scope : session` (tests du code modifie — `context/TEST_PLAN.md` 15.3 — + build, reutilisation du
+   `_work/tests-ledger.md` si le meme code est deja VALIDATED). Arbre laisse sale → `qa` repond `BLOQUE` (tests
    uniquement sur du code commite) : noter « tests non joues — arbre non commite » dans le rapport.
 
 Verifier dans les retours :

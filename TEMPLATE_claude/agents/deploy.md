@@ -154,7 +154,7 @@ Rien a commiter → `WORKFLOW DONE` « inchange ». Repondre `WORKFLOW DONE` + S
 
 Le teamleader ne pousse jamais et ne lit jamais la CI lui-meme (ni `git push`, ni `gh run`) : c'est toi. Verifier que
 l'arbre est commite (`WORKFLOW COMMIT` fait avant), `git push origin <branche>`, puis attendre le verdict de la CI de
-validation sur le SHA exact (`gh run list --branch <branche> --commit <sha>` / `gh run watch`). Reponse :
+pre-validation (compilation seulement, `agents/infra.md` §3bis C12) sur le SHA exact (`gh run list --branch <branche> --commit <sha>` / `gh run watch`). Reponse :
 
 ```
 SendMessage({ to: "team-lead", content: "PUSH DONE\nVerdict : <OK|KO> — CI <success|failure|cancelled|…> sur <sha court>\nConformité : <conforme|écart : …>\nRun : <url>\nSHA : <sha>" })

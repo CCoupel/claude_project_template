@@ -183,10 +183,11 @@ SendMessage({ to: "qa", content: "
   Execute les tests sur [branche].
   Scripts de tests : SHA [sha] (commités par test-writer).
   Procédures manuelles : tests/procedures/[feature].md
-  Scope : feature (suite feature d'abord ; KO = retour immédiat ; puis NR impactées selon
-  `testing.regression_at_qa`) — plan de tests : context/TEST_PLAN.md section 15.
+  Scope : feature — Lot : [LOT-N | LOT-N.M | milestone] — issues : [#…] — Base : [qa_sha de l'unité précédente (sous-lot précédent, sinon lot précédent) | absente]
+  (sélection TEST_PLAN.md 15.3 : tests du lot courant d'abord ; KO = retour immédiat ; puis lots précédents et NR dont
+  le composant est touché, selon `testing.regression_at_qa` ; chaque cible une fois) — plan de tests : TEST_PLAN.md §15.
   Rapport code-reviewer : _work/reports/code-reviewer-[timestamp].md (si déjà disponible)
-  Retourne : VALIDATED / NOT VALIDATED + rapport (échecs classés par nature).
+  Retourne : VALIDATED / NOT VALIDATED + ligne Preuves (TEST_PLAN.md 15.11) + rapport (échecs classés par nature).
 " })
 
 **Si `qa` répond `QA NEED SUBAGENTS`** (scopes de tests independants, volume suffisant pour
