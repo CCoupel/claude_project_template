@@ -345,3 +345,15 @@ footer a { color: var(--accent2); }
 .testplan-seq h3 { text-align: center; font-size: 1.1rem; margin-bottom: .25rem; }
 .testplan-seq .pipeline-note { max-width: none; text-align: left; }
 @media (max-width: 640px) { .demo-frame { height: 560px; } }
+
+/* v6.0.0 — tests sans doublons */
+.tv6-compare { display: flex; align-items: stretch; justify-content: center; gap: 1rem; margin: 2rem 0 .75rem; flex-wrap: wrap; }
+.tv6-box { flex: 1 1 240px; max-width: 340px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; text-align: center; }
+.tv6-before { border-top: 3px solid #f85149; }
+.tv6-after  { border-top: 3px solid var(--green); }
+.tv6-label { font-family: var(--mono); font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.tv6-num { font-size: 2.5rem; font-weight: 800; margin: .25rem 0; }
+.tv6-after .tv6-num { color: var(--green); }
+.tv6-box p { font-size: .85rem; color: var(--muted); }
+.tv6-arrow { align-self: center; font-size: 1.75rem; color: var(--accent2); }
+.tv6-example { max-width: 700px; margin-left: auto; margin-right: auto; text-align: center; }
