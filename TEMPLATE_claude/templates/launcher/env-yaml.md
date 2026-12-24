@@ -66,12 +66,12 @@ comprise). Chaque etape `setup` / `on_start` doit pouvoir etre rejouee **sans ef
 ### 2.0 Socle commun (tout projet)
 
 Present dans **chaque** `env-template.yaml`, quelle que soit la stack : outils dont le template lui-meme a besoin
-(`gh` : issues, PR, releases, panneau milestone ; `jq` : `/init-project`, hooks) et authentification git par `gh`
+(`gh` : issues, PR, releases, panneau milestone ; `jq` : `/init-project`, hooks ; `python3` : status line) et authentification git par `gh`
 (`$HOME` propre au conteneur, perdu a sa recreation).
 
 | Cle | Valeur |
 |-----|--------|
-| `packages` | `jq` |
+| `packages` | `jq`, `python3` |
 | `packages_by_manager` | apt : `gh` ; dnf : `gh` ; apk : `github-cli` |
 | `setup` (premiere etape) | `git config --global --get-all include.path \| grep -qxF "$PWD/PRIVATE/gitconfig" \|\| git config --global --add include.path "$PWD/PRIVATE/gitconfig"` |
 
@@ -275,7 +275,7 @@ Exemple de `env-template.yaml` (Go + React dans `server-go/web/`) :
 # Généré par le template (/init-project) — NE PAS MODIFIER : réécrit à chaque passage.
 # Ajouts propres au projet : .claude-launcher/env.yaml (fusionné par Claude-Launcher ≥ v5.5.0).
 image: docker.io/library/debian:12
-packages: [jq, nodejs, npm]
+packages: [jq, nodejs, npm, python3]
 packages_by_manager:
   apt: [build-essential, gh]
   dnf: [gcc, gcc-c++, gh, make]

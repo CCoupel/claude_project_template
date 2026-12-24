@@ -1885,7 +1885,7 @@ Claude-Launcher NG2 (**≥ v5.5.0**) execute le projet dans un conteneur bootstr
 `.claude-launcher/` : **`env-template.yaml`**, propriete du template — regenere entierement a chaque passage, sans
 fusion, de facon deterministe — et **`env.yaml`**, propriete du projet — le template n'y ecrit **jamais** (hors
 migration) et ne le cree pas. Le launcher fusionne config du launcher → `env-template.yaml` → `env.yaml`. Reference
-complete (contrat de fusion, socle commun `gh`/`jq`/`PRIVATE/gitconfig`, correspondance stack → contenu, versions de
+complete (contrat de fusion, socle commun `gh`/`jq`/`python3`/`PRIVATE/gitconfig`, correspondance stack → contenu, versions de
 chaine, forme canonique, migration, cas d'essai) : **`TEMPLATE_claude/templates/launcher/env-yaml.md`** — la lire
 avant cette etape.
 
@@ -2923,6 +2923,25 @@ fi
 mv .claude/settings.json.tmp .claude/settings.json
 echo "✓ .claude/settings.json — teamleader : $TL_MODEL / $TL_EFFORT"
 ```
+
+**Status line** : `TEMPLATE_claude/statusline/statusline-command.sh` est déployé (généré, gitignoré, **toujours
+écrasé** à l'init comme à la sync) en `.claude/statusline-command.sh` — affiche `user@host:<cwd> | <repo>:<branche> |
+<modèle>:<effort> | <barre> <% de contexte>` (dépendance : `python3`, socle des paquets du conteneur). La clé `statusLine` de `settings.json` n'est écrite
+**que si elle est absente** : une status line déjà choisie par le projet n'est jamais remplacée.
+
+```bash
+cp TEMPLATE_claude/statusline/statusline-command.sh .claude/statusline-command.sh && chmod +x .claude/statusline-command.sh
+if jq -e 'has("statusLine")' .claude/settings.json >/dev/null; then
+  echo "  statusLine deja definie dans .claude/settings.json — conservee"
+else
+  jq '.statusLine={"type":"command","command":"bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/statusline-command.sh\""}' \
+    .claude/settings.json > .claude/settings.json.tmp && mv .claude/settings.json.tmp .claude/settings.json
+  echo "✓ .claude/settings.json — statusLine → .claude/statusline-command.sh"
+fi
+```
+
+> La status line reste vide tant que la confiance du dossier (trust) n'est pas acceptée, et ne prend effet qu'au
+> prochain lancement de la session.
 
 > Les teammates n'ont rien ici : leur modèle/effort (frontmatter du template, surchargé par le compagnon) est résolu
 > et passé explicitement au spawn par `/start-session`.
@@ -4104,7 +4123,8 @@ surcharge projet n'est jamais signale. A faire avant d6b, qui reporte le modele/
 
 Appliquer la sous-section **"Settings Claude Code"** (section Finalisation) : création de `.claude/settings.json`
 s'il est absent, puis écriture des clés dérivées `model` / `effortLevel` du teamleader (compagnon
-`teamleader.md` > `teamleader.template.md`). Les autres clés sont conservées. Afficher l'ancienne et la nouvelle
+`teamleader.md` > `teamleader.template.md`). Les autres clés sont conservées. Redéploiement de
+`.claude/statusline-command.sh` (écrasé) et clé `statusLine` ajoutée seulement si absente. Afficher l'ancienne et la nouvelle
 valeur si elles diffèrent — un changement ici n'est effectif qu'au prochain lancement de la session (le rappeler
 dans le rapport).
 

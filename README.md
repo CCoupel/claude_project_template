@@ -41,7 +41,7 @@ Avec **Claude-Launcher ≥ v8.2**, le template génère `env-template.json` (mê
 Un projet ne peut pas retirer un élément du template : `env-template.yaml` ne contient que ce que la stack exige —
 paquets, `setup` rejouable sans effet de bord (`npm ci`, venv, toolchain Go…), verrous en `watch`, dossiers dérivés en
 `local` (`node_modules`, `.venv`, y compris en sous-dossier, privés au conteneur) — plus un **socle commun** à tous
-les projets : `gh`, `jq`, et l'inclusion de `PRIVATE/gitconfig` (créé s'il manque, gitignoré : git s'authentifie par
+les projets : `gh`, `jq`, `python3` (status line), et l'inclusion de `PRIVATE/gitconfig` (créé s'il manque, gitignoré : git s'authentifie par
 `gh` avec `$GH_TOKEN`, sans secret dans le fichier) dans le `~/.gitconfig` du conteneur.
 Projet dont `env.yaml` était généré par une version antérieure du template : `/init-project` (option d) propose la
 **migration** — retire de `env.yaml` ce que génère le template, garde une image différente et les ajouts manuels,
@@ -151,7 +151,7 @@ TEMPLATE_claude/           │     ├── commands/
 | `.claude/{agents,commands}/context/*.md` | Adaptations projet par contexte partagé | Oui |
 | `CLAUDE.md` (racine), `.claude/project-config.json`, `.claude/memory/` | Config projet — `project-config.json` porte aussi le **registre des agents** (`agents.registry[]`) | Oui |
 | `contracts/CHANGELOG.md` | Changelog des contrats (squelette créé par `/init-project`) | Oui |
-| `.claude-launcher/env-template.yaml` | Environnement conteneur Claude-Launcher NG2 (≥ v5.5.0) généré par le template — régénéré à chaque `/init-project`, ne pas modifier (socle `gh`/`jq`/`PRIVATE/gitconfig` + stack) | Oui |
+| `.claude-launcher/env-template.yaml` | Environnement conteneur Claude-Launcher NG2 (≥ v5.5.0) généré par le template — régénéré à chaque `/init-project`, ne pas modifier (socle `gh`/`jq`/`python3`/`PRIVATE/gitconfig` + stack) | Oui |
 | `.claude-launcher/env.yaml` | Ajouts propres au projet (image choisie par F2, paquets, étapes, `prefer`), fusionnés par le launcher après `env-template.yaml` ; jamais créé ni écrit par le template, sauf migration d'un `env.yaml` généré par une version antérieure (étape d1j) — référence `templates/launcher/env-yaml.md` | Oui |
 | `docs/CADRAGE.md` | Fiche de cadrage produit (brief d'origine + valeurs finales par phase), écrite par `/init-project` en mode brief ou workshop ; lue par le planner et le marketing | Oui |
 
@@ -242,6 +242,7 @@ TEMPLATE_claude/                 # Tous les composants livrés aux projets cible
 ├── INITIALIZATION.md            # Documentation détaillée du processus d'init
 ├── CLAUDE_TEMPLATE.md           # Modèle de CLAUDE.md (Zone 1 projet + Zone 2 teamleader)
 ├── settings.json                # Configuration Claude Code (vide par défaut — extensible par le projet)
+├── statusline/                  # Status line déployée en .claude/statusline-command.sh (clé statusLine ajoutée si absente)
 ├── .template-source.json        # Référence GitHub (repo + commit du dernier fetch)
 ├── gitignore-for-projects       # Copié en .gitignore par /init-project
 │
@@ -396,6 +397,11 @@ mises à jour) écrit les valeurs résolues (`teamleader.md` compagnon > `teamle
 `.claude/settings.json` (`model`, `effortLevel` — clés dérivées, ne pas les éditer à la main), et `/start-session`
 vérifie que la session tourne avec elles, sinon affiche les commandes `/model` et `/effort` à taper. `effortLevel`
 n'accepte pas `max` : pour `max`, la clé est retirée et il faut taper `/effort max` au lancement.
+
+Une **status line** est aussi déployée : `.claude/statusline-command.sh` (généré depuis `TEMPLATE_claude/statusline/`,
+gitignoré, écrasé à chaque sync — dépendance `python3`) affiche `user@host:<cwd> | <repo>:<branche> | <modèle>:<effort> |
+<barre> <% de contexte>` (fond vert → rouge selon le remplissage). La clé `statusLine` de `.claude/settings.json` n'est
+écrite que si elle est absente : une status line propre au projet n'est jamais remplacée.
 
 #### Agents génériques (projets non-dev)
 
@@ -1003,7 +1009,8 @@ Fetche la dernière version de `TEMPLATE_claude/` et :
 - Compare la table `## Agents Disponibles` de `CLAUDE.md` à la structure attendue (agents génériques
   + agents `dev-*` inscrits au registre des agents) et la met à jour — documentation uniquement, cette
   comparaison ne crée/modifie/supprime jamais `.claude/agents/*.md`
-- Synchronise `CLAUDE.md` (bloc `TEAMLEADER_PROTOCOL` + table `Agents Disponibles`) et `.claude/settings.json`
+- Synchronise `CLAUDE.md` (bloc `TEAMLEADER_PROTOCOL` + table `Agents Disponibles`) et `.claude/settings.json` ;
+  redéploie `.claude/statusline-command.sh`
 - Crée s'ils sont absents `.claude/memory/MEMORY.md` et `contracts/CHANGELOG.md` (jamais écrasés)
 - Régénère `.claude-launcher/env-template.yaml` (étape d1j) s'il change : nouveaux dossiers dérivés, verrous ou version de chaîne ; `env.yaml` jamais touché, sauf migration d'un `env.yaml` généré par une version antérieure (diff + confirmation)
 - Termine par le même audit du contexte qu'à l'init (commit de l'état synchronisé, puis `/context-audit` complet),

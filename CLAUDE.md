@@ -43,6 +43,7 @@ TEMPLATE_claude/             # Racine de tous les composants template
 ├── INITIALIZATION.md        # Documentation du processus d'init
 ├── CLAUDE_TEMPLATE.md       # Template de CLAUDE.md pour les projets cibles
 ├── .template-source.json    # Référence GitHub pour le fetch
+├── statusline/              # Status line → .claude/statusline-command.sh (python3, statusLine ajoutée si absente)
 ├── commands/                # Commandes slash (/.feature, /bugfix, /deploy...)
 │   └── context/             # Contextes partagés (COMMON.md, GITHUB.md...)
 ├── agents/                  # Agents spécialisés (cdp, qa, deploy, marketing...)
