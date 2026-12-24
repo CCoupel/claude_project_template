@@ -111,6 +111,8 @@ nul
 
 # Claude Code local settings
 .claude/settings.local.json
+# Status line deployee depuis TEMPLATE_claude/statusline/ (test local)
+.claude/statusline-command.sh
 # Éléments privés jamais commités (config git perso incluse par le conteneur, accès...)
 PRIVATE/
 /PRIVATE

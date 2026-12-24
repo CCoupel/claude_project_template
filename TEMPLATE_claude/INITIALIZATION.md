@@ -347,7 +347,7 @@ commandes). Regle : `commands/context/TEST_PLAN.md` §15.10.
 
 Generation de `.claude-launcher/env-template.yaml` (Claude-Launcher NG2 ≥ v5.5.0, versionne, propriete du template :
 regenere entierement a chaque passage, deterministe, ecrit seulement s'il change) depuis la stack : socle commun
-(`gh`, `jq`, inclusion de `PRIVATE/gitconfig`, cree s'il manque), paquets (`packages` + `packages_by_manager`
+(`gh`, `jq`, `python3`, inclusion de `PRIVATE/gitconfig`, cree s'il manque), paquets (`packages` + `packages_by_manager`
 apt/dnf/apk), `setup` rejouable, verrous en `watch`, dossiers derives en `local` (prives au conteneur, sous-dossiers
 compris, ajoutes au `.gitignore`). `env.yaml` (propriete du projet, fusionne apres par le launcher) n'est jamais cree
 ni modifie, sauf migration d'un `env.yaml` genere par une version anterieure (diff + confirmation).
@@ -595,6 +595,9 @@ Les projets sans adaptation n'ont pas besoin de créer de fichier `*.md` (agents
 - `.claude/settings.json` : cree s'il est absent ; `model` / `effortLevel` y recoivent le modele et l'effort du
   teamleader (compagnon `teamleader.md` > `teamleader.template.md`, defaut `opus` / `medium`). `effortLevel`
   n'accepte pas `max` : la cle est alors retiree et il faut taper `/effort max` au lancement.
+- `.claude/statusline-command.sh` : status line (`user@host:<cwd> | <repo>:<branche> | <modele>:<effort> | <% contexte>`,
+  dependance `python3`) deployee depuis `TEMPLATE_claude/statusline/`, gitignoree, ecrasee a chaque sync ; la cle `statusLine`
+  de `settings.json` n'est ajoutee que si elle est absente.
 
 ### 7. Audit du contexte et publication sur `main`
 

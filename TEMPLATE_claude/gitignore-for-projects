@@ -22,6 +22,9 @@ TEMPLATE_claude/
 .claude/commands/context/*.template.md
 .claude/agents/context/*.template.md
 
+# Status line generee depuis TEMPLATE_claude/statusline/ (ecrasee a chaque sync, jamais editee manuellement)
+.claude/statusline-command.sh
+
 # Mods Claude Code generes depuis TEMPLATE_claude/mods/ (jamais edites manuellement)
 .claude/skills/milestone-panel/
 
