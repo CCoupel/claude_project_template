@@ -18,6 +18,7 @@ ambiante du poste (`gh auth login` deja fait). Les secrets consommes PAR LA CI e
 repo secrets), jamais dans ces fichiers `.env` locaux.
 
 ```bash
+export CLAUDE_ENV="{ENV_NAME}"   # jeton GitHub (git, gh) : PRIVATE/{ENV_NAME}/github-token d'abord — agents/context/DEPLOY_RELEASE.md
 # 1. Verification
 # Prerequis confirmes par le teamleader avant cet ordre. Une publication validee sur l'environnement
 # precedent de la chaine doit exister — sauf hotfix ou ordre portant `Cadrage : sans QUALIF`

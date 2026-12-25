@@ -200,6 +200,7 @@ PRIVATE/
 | Élément privé lié à un environnement | `PRIVATE/<ENV>/` (ex. `PRIVATE/PROD/kubeconfig`, `PRIVATE/QUALIF/deploy_key`) |
 | Élément privé commun au projet | `PRIVATE/GLOBAL/` (ex. `PRIVATE/GLOBAL/ACCES.md`, `PRIVATE/GLOBAL/dumps/`) |
 | Variables lues par `/deploy` (globales, par environnement) | `.env`, `.claude/agents/environments/<env>.env` — emplacements fixes liés à la structure du projet, **pas** dans `PRIVATE/` ; une variable qui désigne un fichier d'accès pointe dans `PRIVATE/<ENV>/` (ex. `KUBECONFIG=PRIVATE/PROD/kubeconfig`) |
+| Jeton GitHub (git et `gh`) | `PRIVATE/<ENV>/github-token` (tâches PUBLISH / DEPLOY de `<ENV>`, avec `CLAUDE_ENV=<ENV>`), sinon `PRIVATE/GLOBAL/github-token`, sinon `$GH_TOKEN`, sinon `$GITHUB_TOKEN` — le jeton seul sur la première ligne ; lu par l'enveloppe `~/.local/bin/gh` du conteneur |
 | Fichier temporaire de travail | `_work/tmp/` (purgé, pas un stockage durable) — jamais `/tmp` pour un contenu privé |
 
 - **`PRIVATE/` est partagé** : un seul exemplaire, à la racine du checkout principal, utilisé par tous les

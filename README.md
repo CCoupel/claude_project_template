@@ -42,7 +42,11 @@ Un projet ne peut pas retirer un élément du template : `env-template.yaml` ne 
 paquets, `setup` rejouable sans effet de bord (`npm ci`, venv, toolchain Go…), verrous en `watch`, dossiers dérivés en
 `local` (`node_modules`, `.venv`, y compris en sous-dossier, privés au conteneur) — plus un **socle commun** à tous
 les projets : `gh`, `jq`, `python3` (status line), et l'inclusion de `PRIVATE/gitconfig` (créé s'il manque, gitignoré : git s'authentifie par
-`gh` avec `$GH_TOKEN`, sans secret dans le fichier) dans le `~/.gitconfig` du conteneur.
+`gh`, sans secret dans le fichier) dans le `~/.gitconfig` du conteneur, et l'enveloppe `~/.local/bin/gh` qui fixe
+l'**ordre de recherche du jeton GitHub** (CLI `gh` et git) : `PRIVATE/<ENV>/github-token` pendant les tâches
+PUBLISH / DEPLOY de `<ENV>` (`CLAUDE_ENV=<ENV>`), sinon `PRIVATE/GLOBAL/github-token`, sinon `$GH_TOKEN`, sinon
+`$GITHUB_TOKEN` (puis le login `gh auth login`). Un fichier `github-token` contient le jeton seul ; `PRIVATE/` est
+gitignoré.
 Projet dont `env.yaml` était généré par une version antérieure du template : `/init-project` (option d) propose la
 **migration** — retire de `env.yaml` ce que génère le template, garde une image différente et les ajouts manuels,
 montre le diff et demande confirmation. **Claude-Launcher < v5.5.0 ignore `env-template.yaml`** : un projet migré
@@ -331,7 +335,8 @@ TEMPLATE_claude/                 # Tous les composants livrés aux projets cible
     │   └── release-tags.json     # ruleset GitHub de référence (tags `v*`) — Étape 8c
     ├── launcher/
     │   ├── env-yaml.md           # stack → .claude-launcher/env-template.yaml (conteneur Claude-Launcher NG2 ≥ v5.5.0)
-    │   └── gitconfig             # modèle de PRIVATE/gitconfig (git → gh auth git-credential)
+    │   ├── gitconfig             # modèle de PRIVATE/gitconfig (git → gh auth git-credential)
+    │   └── gh-wrapper.sh         # enveloppe ~/.local/bin/gh : ordre de recherche du jeton GitHub (git et gh)
     └── workflows/
         └── release-go-react.yml  # exemple de référence (le pipeline est audité/généré par infra)
 ```

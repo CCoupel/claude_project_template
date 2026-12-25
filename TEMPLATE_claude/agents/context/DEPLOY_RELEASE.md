@@ -177,6 +177,14 @@ lit le `PRIVATE/` du checkout principal). Fichier designe absent : meme STOP (a 
 Si une variable attendue est absente au moment de l'executer : STOP, remonter au teamleader — ne
 jamais deviner ou coder une valeur en dur.
 
+**Jeton GitHub de l'environnement** : toute commande `git` / `gh` d'une tache PUBLISH ou DEPLOY X (push de
+branche ou de tag, release, `gh api`...) s'execute avec `CLAUDE_ENV=X` (`X` = `infrastructure.environments[].name`,
+ex. `PROD`) — en tete du bloc du fichier d'environnement (`export CLAUDE_ENV="X"`), ou en prefixe de chaque
+commande lancee a part (les variables ne survivent pas d'un appel Bash a l'autre). L'enveloppe `gh` prend alors le
+premier jeton trouve : `PRIVATE/X/github-token`, `PRIVATE/GLOBAL/github-token`, `$GH_TOKEN`, `$GITHUB_TOKEN`
+(`templates/launcher/env-yaml.md` §2.0). Hors PUBLISH / DEPLOY : pas de `CLAUDE_ENV`, l'ordre part de
+`PRIVATE/GLOBAL/`.
+
 Avant chaque etape [2. MECANISME] des taches PUBLISH/DEPLOY ci-dessous : charger les variables
 (ci-dessus), lire le fichier d'environnement correspondant (+ son compagnon s'il existe, les
 adaptations projet prevalent) et executer sa procedure telle quelle. Les variables
