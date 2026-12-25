@@ -129,8 +129,9 @@ SendMessage({ to: "test-writer", content: "
 |     déduire les issues HUMAIN de tests/procedures/ (GITHUB.md §9.13), comparer à sa ligne « Validation humaine : <#num … | aucune> »
 |     (absente/texte libre ou écart avec les procédures -> DONE renvoyé au test-writer pour mise en conformité)
 |     sans test-writer (cadrage.test_writer == false) : la déduction depuis les procédures fait foi
-|     SendMessage({ to: "deployer", content: "Labels validation humaine (GITHUB.md §9.13) : +VALID-HUMAINE #217 #219 ; -VALID-HUMAINE #215" })
-|     attendre LABELS DONE   // ordre envoyé même si « aucune » (retraits éventuels)
+|     + retraits QA-AGENT (GITHUB.md §9.14) : issues sans scénario AGENT restant, ou citées par « Scenarios revus : <#…> »
+|     SendMessage({ to: "deployer", content: "Labels validation humaine (GITHUB.md §9.13) : +VALID-HUMAINE #217 #219 ; -VALID-HUMAINE #215\nLabels QA Agent (GITHUB.md §9.14) : -QA-AGENT #218" })
+|     attendre LABELS DONE   // ordre envoyé même si « aucune » (retraits éventuels) ; ligne QA-AGENT seulement s'il y a un retrait
 |-- qa_parallelizable != false (défaut) :
 |     Dès réception DONE de test-writer -> appliquer label EN QA + dispatcher qa immédiatement
 |     (sans attendre le verdict code-reviewer) -> voir Phase QA, "Dispatch parallèle"

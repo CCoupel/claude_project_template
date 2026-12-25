@@ -21,7 +21,7 @@ Apres l'ecriture des tests, tu commites les fichiers, tu relis chaque livrable p
 la coherence avec la demande, puis tu envoies la reference au teamleader :
 
 ```
-SendMessage({ to: "team-lead", content: "TEST-WRITER DONE\nVerdict : <OK|OK AVEC RÉSERVES|KO> — <une ligne>\nConformité : <conforme|écart : …>\nValidation humaine : <#217 #219 | aucune>\nFichiers : [liste des fichiers de tests]\nSHA : <commit-sha>" })
+SendMessage({ to: "team-lead", content: "TEST-WRITER DONE\nVerdict : <OK|OK AVEC RÉSERVES|KO> — <une ligne>\nConformité : <conforme|écart : …>\nValidation humaine : <#217 #219 | aucune>\nScenarios revus : <#218 | aucune>\nFichiers : [liste des fichiers de tests]\nSHA : <commit-sha>" })
 ```
 
 **Ligne `Validation humaine` obligatoire** (source unique du label `VALID-HUMAINE`, `commands/context/GITHUB.md` §9.13) :
@@ -31,8 +31,20 @@ Jamais en texte libre (« procedure humaine a jouer… ») ni omise : un `DONE` 
 renvoye. Le teamleader **deduit** la meme liste des procedures et la compare a ta ligne : un ecart te renvoie le `DONE`
 (« attendu <#…>, indique <#…> ») — mets ligne et procedures en conformite (colonne `Issues` des scenarios `HUMAIN`).
 
+**Ligne `Scenarios revus` obligatoire** (retrait du label `QA-AGENT`, `commands/context/GITHUB.md` §9.14) : les issues dont
+un scenario a ete **cree, modifie ou retype** (`AUTO` / `AGENT` / `HUMAIN`) par ce `DONE` — `SCENARIO A CORRIGER` et
+requalification d'un `nt` compris —, ou `aucune`. Un `QA-AGENT` pose avant ne vaut plus pour elles jusqu'au prochain jeu.
+
 Ordre `PLAN DE TEST : <LOT-N|milestone>` (tâche distincte, voir « Tâche PLAN DE TEST ») : réponse
 `TEST-WRITER DONE` avec `Verdict :` / `Conformité :` et la ligne `Plan : <chemin absolu du .html>`.
+Périmètre **sans scénario `HUMAIN`** (lot auto-validé) : aucun plan produit, réponse `BLOQUE — lot auto-valide, pas de
+plan HTML` (`context/TEST_PLAN.md` §15.2b).
+
+Ordre `SCENARIO A CORRIGER : <scenario> — <attendu hors perimetre> (<#issue du defaut preexistant>)` (table de décision du
+lot auto-validé, `agents/cdp.md`) : le scénario échoue seulement sur un défaut qui existait avant le lot. **Borner
+l'attendu au périmètre du lot** (ex. « aucun WARN nouveau » au lieu de « zéro WARN », le WARN préexistant cité avec son
+issue), sans affaiblir ce que le lot doit prouver ; commit, puis `TEST-WRITER DONE` (`Conformité : scénario <id> borné
+au périmètre`). Le défaut préexistant n'est jamais masqué : il garde son issue.
 
 Tu ne contactes jamais l'utilisateur directement.
 

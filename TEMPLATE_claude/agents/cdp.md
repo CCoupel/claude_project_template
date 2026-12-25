@@ -345,10 +345,32 @@ ses scénarios est `HUMAIN` (ou si rien n'est marqué : sens sûr) ; elle porte 
 - **Contrôle avant tout GATE LOT (bloquant)** : procédures `tests/procedures/` (scénarios `HUMAIN`, colonne `Issues`)
   confrontées aux labels `VALID-HUMAINE` du lot ; un écart (ou un `TEST-WRITER DONE` sans ligne `Validation humaine`)
   bloque le GATE LOT, auto-validation comprise, jusqu'à l'ordre correctif (`commands/context/GITHUB.md` §9.13).
-- **GATE LOT, aucune issue du lot en `VALID-HUMAINE`** : pas de question ni d'ouverture Chrome. Le lot est validé
-  par le verdict `qa` (qui a joué les scénarios `AUTO` en automatisé **et** les scénarios `AGENT` : scope `agent` `QA DONE — agent` sans `ko`
-  obligatoire avant l'auto-validation, avec le même contrôle des prérequis que l'étape 0a). Le CDP consigne dans son compte rendu
-  « Lot LOT-N auto-valide (aucun scenario HUMAIN) » et enchaîne : push, CI, fermeture des issues, lot suivant.
+- **GATE LOT, aucune issue du lot en `VALID-HUMAINE`** : **ni plan de test HTML (`PLAN DE TEST` interdit), ni question,
+  ni ouverture Chrome, ni `LOT A VALIDER`**. Le lot est validé par le verdict `qa` (qui a joué les scénarios `AUTO` en
+  automatisé **et** les scénarios `AGENT` : scope `agent` `QA DONE — agent` obligatoire avant l'auto-validation, avec le
+  même contrôle des prérequis que l'étape 0a). Le CDP applique la **table de décision** ci-dessous, consigne dans son
+  compte rendu « Lot LOT-N auto-valide (aucun scenario HUMAIN) » et enchaîne : push, CI, fermeture des issues, lot suivant.
+
+  **Table de décision du lot auto-validé — source unique, un seul sens par ligne, aucune question à l'utilisateur**
+  (`MILESTONE_CADRAGE.md` §2 y renvoie). Le **périmètre du lot** = ce que ses issues changent (diff de la branche du lot
+  depuis sa base) ; un défaut est **hors périmètre** s'il existait avant le lot : issue existante citée, ou reproduit sur la
+  base du lot (`git merge-base`), ou test déjà en quarantaine avec son issue.
+
+  | Constat après QA (+ `agent`, audit) | Décision du CDP |
+  |---|---|
+  | `VALIDATED`, `agent` sans `ko`, audit (dernière unité seulement) non `KO` | Auto-validé → push, CI, lot suivant ; audit `OK AVEC RESERVES` : issues au milestone suivant (`CDP_PHASES_REVIEW_QA.md`), sans arrêt |
+  | `VALIDATED WITH RESERVATIONS` (`agents/qa.md`, « Les trois verdicts ») : chaque réserve porte sur un défaut **connu et hors périmètre** (dont un `flaky` mis en quarantaine) | Auto-validé → on enchaîne ; une issue par réserve (l'issue existante citée, sinon créée par `deployer` : milestone suivant, label `PLANNING`) ; réserves listées au récapitulatif du GATE 4 |
+  | `NOT VALIDATED`, ou `ko` d'un scénario `AGENT`, **dans le périmètre** du lot | Retour DEV (Cas A) avec le constat, `EN COURS`, cycle++ — puis QA à nouveau |
+  | Scénario (`AUTO` / `AGENT`) en échec **seulement** sur un point hors périmètre (ex. « zéro WARN » alors qu'un WARN préexistant a son issue) | Le **scénario est mal écrit** : ordre au `test-writer` de borner l'attendu au périmètre du lot (le défaut préexistant garde son issue), puis QA rejoue ce scénario ; on enchaîne sur son verdict |
+  | Critère du plan intenable en l'état (durée, coût, ressource : ex. `-count=3` d'une suite de 1000 s) | Appliquer l'**équivalent validé en amont** (`Repli` du critère dans le plan, validé au GATE 2), noté au compte rendu (« critère X → repli Y »). Aucun repli validé → c'est une modification du plan validé : seule question autorisée, posée au fil du lot (`AskUserQuestion`, repli proposé en option 1) |
+  | `nt` sur un `AGENT` | Ordre au `test-writer` : rendre le scénario jouable (donnée, accès) ou le requalifier `HUMAIN` (le lot devient alors à validation humaine : GATE LOT classique) |
+  | Prérequis absent (`BLOQUE` de `qa`) | Le fournir (ordre `deployer` / `infra`), puis rejouer ; seul un prérequis réservé à l'utilisateur (secret, identifiant) donne lieu à une question |
+  | Audit `KO` (constat CRITIQUE) | Retour DEV (constat bloquant, `CDP_PHASES_REVIEW_QA.md`) |
+
+  Toute ligne qui passe par le `test-writer` (scénario borné, `nt` requalifié) se termine par un `TEST-WRITER DONE` :
+  labels recalculés **avant** de rejouer — `VALID-HUMAINE` (§9.13 : un scénario devenu `HUMAIN` fait sortir le lot de
+  l'auto-validation) et retrait `QA-AGENT` des issues revues (§9.14), un seul ordre à `deployer`, `LABELS DONE` attendu.
+  CI rouge après le push : règles CI habituelles (`CDP_WORKFLOWS.md`), jamais une question d'auto-validation.
 - **GATE LOT, au moins une issue en `VALID-HUMAINE`** : GATE LOT classique, avec la présentation ci-dessous
   limitée aux scénarios `HUMAIN`. **Avant la question**, ordre à `deployer` : issues du lot → `LOT A VALIDER`,
   milestone `⏸ LOT-N a valider` (`commands/context/GITHUB.md` §9.4b, `LABELS DONE` attendu) ; à la réponse : issues validées → `VALIDE` ;

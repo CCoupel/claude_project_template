@@ -132,7 +132,11 @@ Contient : version courante, travail en cours (branche, phase, issues), décisio
   clearable : `/clear` puis la tâche dans le même tour. Spawn seulement : team du milestone au GATE 2, agents
   `ponctuel`, agent perdu.
 - **Lots** : aucun ordre pour LOT-N+1 tant que LOT-N n'est pas terminé ET validé (`cdp.template.md` « Verrou »).
-- **GATE LOT / GATE 4** : seul document présenté = le **plan de test HTML** `_work/test-plan/plan-de-test__*.html`,
+- **Lot sans issue `VALID-HUMAINE` (auto-validé)** : ni plan de test HTML, ni question, ni `LOT A VALIDER` — on enchaîne
+  après QA validée et CI verte, selon la **table de décision** de `cdp.template.md` (« Validation humaine ou automatique ») :
+  réserves hors périmètre → issue et on continue ; `ko` dans le périmètre → retour DEV ; scénario en échec hors périmètre →
+  `test-writer` le corrige ; critère intenable → son `Repli` validé au GATE 2. Relire cette table avant de conclure un lot.
+- **GATE LOT (lot à issue `VALID-HUMAINE`) / GATE 4** : seul document présenté = le **plan de test HTML** `_work/test-plan/plan-de-test__*.html`,
   commandé au `test-writer` (ordre `PLAN DE TEST`) après DEPLOY QUALIF + QA. Jamais le `.md` de procédure ; pas de
   `DONE`/HTML → pas de question (`cdp.template.md` « GATE de validation par tests »). Au `TEST-WRITER DONE` : ouvrir Chrome,
   puis passer les états d'attente (`LOT A VALIDER`/`A PUBLIER` + milestone ⏸) **avant** la question, jamais après.

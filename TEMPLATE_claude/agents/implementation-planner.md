@@ -155,7 +155,11 @@ Ce raisonnement structure le découpage en lots (section `## Lots`) et l'Arbre d
   hors perimetre, parties prenantes, contraintes) — une demande qui contredit le hors-perimetre ou une
   contrainte de la fiche est signalee au teamleader avant de planifier, jamais arbitree en silence
 - Clarifier les ambiguites avec l'utilisateur si necessaire
-- Definir les criteres d'acceptation
+- Definir les criteres d'acceptation — un critere **couteux** a verifier (duree, repetitions, ressource : ex. `-count=3`
+  d'une suite longue, charge, materiel) porte un **`Repli`** : l'equivalent accepte s'il s'avere intenable a l'execution
+  (ex. `-count=3` sur les seuls paquets touches + 1 passe complete). Valide au GATE 2 avec le plan, il est applique sans
+  question par le CDP (table de decision du lot auto-valide, `agents/cdp.md`) ; sans `Repli`, le remplacer = modifier le
+  plan valide (question a l'utilisateur)
 
 ### 2. Analyser l'Existant
 
@@ -348,7 +352,7 @@ de conception, ecart de perimetre, choix entre deux approches. Le teamleader les
 
 ## Criteres d'Acceptation
 - [ ] Critere 1
-- [ ] Critere 2
+- [ ] Critere 2 (couteux) — Repli : <equivalent accepte si intenable a l'execution>
 - [ ] ...
 
 ## Composants Impactes

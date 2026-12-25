@@ -214,7 +214,9 @@ SendMessage({ to: "dev-backend", content: "
 - **Retour `TEST-WRITER DONE`** (ou `DONE` des agents DEV si `cadrage.test_writer == false`) (dès réception, avant REVIEW) : **déduire** les issues `HUMAIN` de `tests/procedures/`
   (commande de `commands/context/GITHUB.md` §9.13), les **comparer** à sa ligne `Validation humaine` — **écart : renvoyer le DONE au test-writer** pour mise en
   conformité (« attendu <#…>, indiqué <#…> »), ne rien corriger soi-même, attendre le DONE corrigé — puis, conforme, envoyer à `deployer`
-  l'ordre `Labels validation humaine` ; attendre `LABELS DONE`. Sans test-writer (`cadrage.test_writer == false`) : la déduction depuis les procédures est la seule source. Ce label décide du GATE LOT
+  l'ordre `Labels validation humaine`, avec dans le **même message** les retraits `-QA-AGENT` (issues sans scénario `AGENT`
+  restant, ou citées par la ligne `Scenarios revus` du DONE : type défini ou redéfini, `commands/context/GITHUB.md` §9.14) ;
+  attendre `LABELS DONE`. Ligne `Scenarios revus` absente : DONE renvoyé comme pour `Validation humaine`. Sans test-writer (`cadrage.test_writer == false`) : la déduction depuis les procédures est la seule source. Ce label décide du GATE LOT
   (règle « Validation humaine ou automatique » de `cdp.md`). **Ligne absente ou en texte libre** (« procédure humaine… ») :
   ne rien déduire, renvoyer le DONE à son auteur (« DONE incomplet : ligne `Validation humaine : <#num … | aucune>` manquante »)
   et attendre le DONE corrigé avant l'ordre `deployer`. À chaque `TEST-WRITER DONE`, tous lots et cycles confondus.
