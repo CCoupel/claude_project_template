@@ -19,6 +19,7 @@ de retag qui re-uploaderait un nouveau contenu.
 Namespace (`access.namespace`), contexte (`access.context`, a defaut `KUBE_CONTEXT`) et ressources a mettre a jour (`deploy.services`, optionnel : deployments concernes, defaut `app`) viennent de `project-config.json` (`/init-project` Etape 8b) — les autres workloads du namespace ne sont jamais touches.
 
 ```bash
+export CLAUDE_ENV="{ENV_NAME}"   # jeton GitHub (git, gh) : PRIVATE/{ENV_NAME}/github-token d'abord — agents/context/DEPLOY_RELEASE.md
 ENV_JSON=$(jq -c --arg n "{ENV_NAME}" '.infrastructure.environments[] | select(.name==$n)' .claude/project-config.json)
 acc() { echo "$ENV_JSON" | jq -r ".access.$1 // empty"; }   # coordonnees validees au cadrage (/init-project Etape 8b)
 KUBE_CONTEXT=${KUBE_CONTEXT:-$(acc context)}; NS=$(acc namespace); NS=${NS:-default}

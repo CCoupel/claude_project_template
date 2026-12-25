@@ -347,7 +347,8 @@ commandes). Regle : `commands/context/TEST_PLAN.md` §15.10.
 
 Generation de `.claude-launcher/env-template.yaml` (Claude-Launcher NG2 ≥ v5.5.0, versionne, propriete du template :
 regenere entierement a chaque passage, deterministe, ecrit seulement s'il change) depuis la stack : socle commun
-(`gh`, `jq`, `python3`, inclusion de `PRIVATE/gitconfig`, cree s'il manque), paquets (`packages` + `packages_by_manager`
+(`gh`, `jq`, `python3`, inclusion de `PRIVATE/gitconfig`, cree s'il manque, enveloppe `~/.local/bin/gh` — jeton GitHub :
+`PRIVATE/<ENV>/github-token` > `PRIVATE/GLOBAL/github-token` > `$GH_TOKEN` > `$GITHUB_TOKEN`), paquets (`packages` + `packages_by_manager`
 apt/dnf/apk), `setup` rejouable, verrous en `watch`, dossiers derives en `local` (prives au conteneur, sous-dossiers
 compris, ajoutes au `.gitignore`). `env.yaml` (propriete du projet, fusionne apres par le launcher) n'est jamais cree
 ni modifie, sauf migration d'un `env.yaml` genere par une version anterieure (diff + confirmation).

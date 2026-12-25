@@ -18,6 +18,7 @@ publication ici (principe BORE, `agents/infra.md` section 3).
 Region (`access.region`, defaut `europe-west1`) : `project-config.json` (`/init-project` Etape 8b).
 
 ```bash
+export CLAUDE_ENV="{ENV_NAME}"   # jeton GitHub (git, gh) : PRIVATE/{ENV_NAME}/github-token d'abord — agents/context/DEPLOY_RELEASE.md
 ENV_JSON=$(jq -c --arg n "{ENV_NAME}" '.infrastructure.environments[] | select(.name==$n)' .claude/project-config.json)
 acc() { echo "$ENV_JSON" | jq -r ".access.$1 // empty"; }   # coordonnees validees au cadrage (/init-project Etape 8b)
 GCP_PROJECT=${GCP_PROJECT:-$(acc project)}; REGION=$(acc region); REGION=${REGION:-europe-west1}

@@ -73,12 +73,25 @@ Present dans **chaque** `env-template.yaml`, quelle que soit la stack : outils d
 |-----|--------|
 | `packages` | `jq`, `python3` |
 | `packages_by_manager` | apt : `gh` ; dnf : `gh` ; apk : `github-cli` |
-| `setup` (premiere etape) | `git config --global --get-all include.path \| grep -qxF "$PWD/PRIVATE/gitconfig" \|\| git config --global --add include.path "$PWD/PRIVATE/gitconfig"` |
+| `setup` (1re etape) | `git config --global --get-all include.path \| grep -qxF "$PWD/PRIVATE/gitconfig" \|\| git config --global --add include.path "$PWD/PRIVATE/gitconfig"` |
+| `setup` (2e etape) | `if [ -f .claude/gh-wrapper.sh ]; then install -D -m 755 .claude/gh-wrapper.sh ~/.local/bin/gh; fi` |
 
 `PRIVATE/gitconfig` (gitignore, `PRIVATE/`) : cree par `/init-project` depuis `templates/launcher/gitconfig` s'il est
-absent, **jamais ecrase** — git passe par `gh auth git-credential` pour github.com, jeton lu dans `$GH_TOKEN`, aucun
-secret dans le fichier. Le developpeur peut y ajouter sa config git personnelle. Fichier absent : git ignore
-l'inclusion sans erreur.
+absent, **jamais ecrase** — git passe par `gh auth git-credential` pour github.com, aucun secret dans le fichier.
+Le developpeur peut y ajouter sa config git personnelle. Fichier absent : git ignore l'inclusion sans erreur.
+
+**Jeton GitHub** (CLI `gh` et git, puisque git passe par `gh`) : enveloppe `~/.local/bin/gh` (en tete du `PATH`),
+installee par la 2e etape `setup` depuis `.claude/gh-wrapper.sh` (deploye par `/init-project` depuis
+`templates/launcher/gh-wrapper.sh`, gitignore, ecrase a chaque passage). Elle prend le **premier jeton trouve** :
+
+1. `PRIVATE/$CLAUDE_ENV/github-token` — environnement X : `CLAUDE_ENV=X`, pose par les taches PUBLISH / DEPLOY X ;
+2. `PRIVATE/GLOBAL/github-token` ;
+3. `$GH_TOKEN` (fourni par le launcher) ;
+4. `$GITHUB_TOKEN` ;
+
+puis le login `gh auth login` (repli natif de `gh`). Un fichier `github-token` = le jeton seul sur la premiere ligne
+(gitignore, `PRIVATE/`). Racine = depot principal du dossier courant (un worktree lit le `PRIVATE/` partage) ; hors
+depot, `gh` est inchange. Copie, jamais lien symbolique : l'enveloppe ne depend d'aucun projet.
 
 ### 2.1 Par manifeste
 
@@ -282,6 +295,7 @@ packages_by_manager:
   apk: [build-base, github-cli]
 setup:
   - git config --global --get-all include.path | grep -qxF "$PWD/PRIVATE/gitconfig" || git config --global --add include.path "$PWD/PRIVATE/gitconfig"
+  - if [ -f .claude/gh-wrapper.sh ]; then install -D -m 755 .claude/gh-wrapper.sh ~/.local/bin/gh; fi
   - |
     V=1.23.4; A=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
     [ "$(~/.local/go/bin/go env GOVERSION 2>/dev/null)" = "go$V" ] || { rm -rf ~/.local/go; curl -fsSL https://go.dev/dl/go$V.linux-$A.tar.gz | tar -xz -C ~/.local; }

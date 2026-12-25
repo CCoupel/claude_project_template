@@ -2639,11 +2639,19 @@ fi
 Si l'Etape 9c a retenu « Generer » (ou si `launcher_env.file` est pose) : migration d'abord si elle a ete acceptee
 (`env.yaml` allege par Edit, `templates/launcher/env-yaml.md` §5), puis ecrire `.claude-launcher/env-template.yaml`
 **seulement si son contenu change** (reference §4 : forme canonique, `cmp`), verifier la syntaxe, creer
-`PRIVATE/gitconfig` s'il manque, ignorer les points de montage `local` (apres la fusion du `.gitignore` ci-dessus).
-`env.yaml` : jamais cree, jamais modifie hors migration.
+`PRIVATE/gitconfig` s'il manque, deployer l'enveloppe `gh` (ordre de recherche du jeton GitHub :
+`PRIVATE/$CLAUDE_ENV/github-token` > `PRIVATE/GLOBAL/github-token` > `$GH_TOKEN` > `$GITHUB_TOKEN`, reference §2.0 —
+`.claude/gh-wrapper.sh` ecrase a chaque passage, installe tout de suite en `~/.local/bin/gh` si la session tourne
+dans le conteneur, sinon par l'etape `setup` au prochain demarrage), ignorer les points de montage `local` (apres la
+fusion du `.gitignore` ci-dessus). `env.yaml` : jamais cree, jamais modifie hors migration.
 
 ```bash
 [ -f PRIVATE/gitconfig ] || { mkdir -p PRIVATE && cp TEMPLATE_claude/templates/launcher/gitconfig PRIVATE/gitconfig; }
+cp TEMPLATE_claude/templates/launcher/gh-wrapper.sh .claude/gh-wrapper.sh && chmod +x .claude/gh-wrapper.sh
+# Dans le conteneur (meme detection que l'Etape 9d) : installer sans attendre le prochain setup. Sur l'hote : rien.
+if [ -f /.dockerenv ] || [ -f /run/.containerenv ] || [ -n "$KUBERNETES_SERVICE_HOST" ] || case "$HOSTNAME" in claude-launcher-*) true;; *) false;; esac; then
+  install -D -m 755 .claude/gh-wrapper.sh ~/.local/bin/gh && echo "✓ ~/.local/bin/gh (enveloppe jeton GitHub)"
+fi
 git check-ignore -q PRIVATE/gitconfig || echo "⚠ PRIVATE/ non ignore par le .gitignore"
 for l in $LOCAL_PATHS; do git check-ignore -q "$l/" || echo "/$l/" >> .gitignore; done
 git check-ignore -q .claude-launcher/env-template.yaml && echo "⚠ .claude-launcher/ ignore par le .gitignore — env-template.yaml et env.yaml doivent etre versionnes"

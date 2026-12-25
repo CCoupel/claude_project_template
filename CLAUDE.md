@@ -63,6 +63,7 @@ TEMPLATE_claude/             # Racine de tous les composants template
     ├── mockup/maquette-propositions.exemple.html  # modèle du brouillon de maquette à onglets (case « Retenir » + commentaires) du GATE 2
     ├── launcher/env-yaml.md  # stack → .claude-launcher/env-template.yaml (conteneur Claude-Launcher NG2 ≥ v5.5.0)
     ├── launcher/gitconfig    # modèle de PRIVATE/gitconfig (git → gh)
+    ├── launcher/gh-wrapper.sh  # enveloppe ~/.local/bin/gh : jeton PRIVATE/<ENV> > PRIVATE/GLOBAL > GH_TOKEN > GITHUB_TOKEN
     ├── rulesets/             # rulesets GitHub de référence (release-main.json, release-tags.json) — /init-project Étape 8c
     └── workflows/
         └── release-go-react.yml  # exemple de référence (le pipeline est audité/généré par infra)
