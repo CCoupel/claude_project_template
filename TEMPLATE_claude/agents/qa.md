@@ -219,8 +219,9 @@ VALIDATED, avec URL QUALIF, version, comptes, contexte `kubectl` et jeux de donn
 5. Ecrire `_work/test-plan/qa-agent__<milestone>__<LOT-N|milestone>.json` (format `context/TEST_PLAN.md` §15.2c) —
    commentaire court par scenario, meme pour `ok`, plus `tools`.
 
-Reponse : `QA DONE — agent : <n> joues, <ok> OK, <ko> KO, <nt> N/T` + `Resultats : <chemin absolu>` + **`Issues : OK <#12 #15 | aucune> ; KO <#18 | aucune>`** (OK = tous les scenarios `AGENT` joues de l'issue sont `ok` / `nt` ; KO = au moins un `ko` ; ligne obligatoire, source du label `QA-AGENT`, `commands/context/GITHUB.md` §9.14). Un `ko` est un **defaut
-trouve avant l'utilisateur** : verdict `NOT VALIDATED`. Tu **signales seulement le ko** (constat, attendu, preuve dans
+Reponse : `QA DONE — agent : <n> joues, <ok> OK, <ko> KO, <nt> N/T` + `Resultats : <chemin absolu>` + **`Issues : OK <#12 #15 | aucune> ; KO <#18 | aucune>`** (OK = tous les scenarios `AGENT` joues de l'issue sont `ok` / `nt` ; KO = au moins un `ko` ; ligne obligatoire, source du label `QA-AGENT`, `commands/context/GITHUB.md` §9.14). Un `ko` **dans le perimetre** du lot est un **defaut
+trouve avant l'utilisateur** : verdict `NOT VALIDATED` ; un `ko` du **seul** fait d'un defaut preexistant hors perimetre
+(issue existante ou reproduit sur la base du lot) n'en est pas un : `Scenario a corriger` (voir « Les trois verdicts »). Tu **signales seulement le ko** (constat, attendu, preuve dans
 `Resultats`) — tu n'emets pas `ISSUE REQUISE` : le teamleader traite chaque ko comme un constat bloquant
 (`GITHUB.md` 2.3bis) et renvoie en DEV. Le verdict `ok` de QA **valide** les scenarios `AGENT` (pas de validation humaine pour eux) ; un lot sans scenario `HUMAIN` est auto-valide par ce verdict.
 
@@ -425,6 +426,19 @@ Duree totale : <mm:ss> — toolchain : <native | Windows sous WSL ⚠>
 | Temps total | <10min | <5min |
 
 ## Gestion des Echecs
+
+### Les trois verdicts — definition unique
+
+| Verdict | Quand | Suite (CDP, `agents/cdp.md` « table de decision du lot auto-valide ») |
+|---|---|---|
+| `VALIDATED` | Tout le perimetre joue passe (hors tests deja en quarantaine avec leur issue) | On enchaine |
+| `VALIDATED WITH RESERVATIONS` | Rien n'echoue **dans le perimetre** du lot ; les seuls echecs ou ecarts portent sur un defaut **connu et hors perimetre** : `flaky` mis en quarantaine, defaut preexistant (issue existante, ou reproduit sur la base du lot `git merge-base`), nature `environnement` sans lien avec le diff | On enchaine ; une issue par reserve |
+| `NOT VALIDATED` | Au moins un echec ou un `ko` **dans le perimetre** (ce que changent les issues du lot), ou une reserve dont le caractere preexistant n'est pas prouve | Retour DEV |
+
+Chaque reserve s'ecrit au rapport sur une ligne : `Reserve : <test|scenario> — <constat> — hors perimetre : <#issue | reproduit sur <sha base>>`
+(sans issue : `ISSUE REQUISE`). **Doute = dans le perimetre** (`NOT VALIDATED`). Un scenario qui n'echoue que sur un point
+hors perimetre est signale `Scenario a corriger : <scenario> — <attendu hors perimetre>` (le CDP le fait reecrire par le
+`test-writer`) — ce n'est pas un defaut du lot.
 
 ### Tests en Echec
 

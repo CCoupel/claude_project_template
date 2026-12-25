@@ -74,7 +74,10 @@ Une passe de tests complète n'est **jamais** lancée par un `dev-*`, le `test-w
 
 ### 15.2b Plan de test HTML du GATE
 
-Au GATE LOT / GATE 4, la validation humaine s'appuie sur un **plan de test HTML**, seul document présenté à
+**Seulement s'il y a une validation humaine** : GATE LOT d'un lot à issue `VALID-HUMAINE`, ou GATE 4 avec des
+scénarios `HUMAIN` restants. **Lot auto-validé (aucune issue `VALID-HUMAINE`) : pas de plan de test HTML** — ordre
+`PLAN DE TEST` interdit (le `test-writer` répond `BLOQUE — lot auto-valide, pas de plan HTML`), table de décision de
+`agents/cdp.md`. Au GATE LOT / GATE 4, la validation humaine s'appuie sur un **plan de test HTML**, seul document présenté à
 l'utilisateur (jamais le `.md` de la procédure, que Chrome afficherait en texte brut). Le `.md` reste la source
 versionnée ; le HTML en est un dérivé, **écrit par le `test-writer`** sur ordre `PLAN DE TEST : <LOT-N|milestone>` du
 teamleader (qui n'a pas le droit de `Write` hors `_work/tasks/`), après le DEPLOY QUALIF. L'ordre fournit ce que seul

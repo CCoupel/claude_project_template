@@ -125,7 +125,10 @@ Verdict `security` (attendu avec REVIEW et QA ; la Phase 4 exige REVIEW approuve
   les tests que QA a classes `flaky`.
 - Pendant l'execution de `qa` : relayer a l'utilisateur chaque jalon `QA EN COURS — lot i/N …` en **une ligne**
   (`context/TEST_PLAN.md` 15.9) ; arreter le run seulement si l'utilisateur le demande.
-- VALIDATED / VALIDATED WITH RESERVATIONS → Phase 4 (Documentation Draft)
+- VALIDATED / VALIDATED WITH RESERVATIONS → Phase 4 (Documentation Draft) ; reserves (`agents/qa.md`, « Les trois
+  verdicts ») : une issue par reserve (existante citee, sinon creee par `deployer` au milestone suivant, `PLANNING`),
+  listees au GATE 4 ; `Scenario a corriger` → ordre au `test-writer`, puis QA rejoue ce scenario (table de decision du
+  lot auto-valide, `agents/cdp.md`)
 - NOT VALIDATED → cycle++
   > `ISSUE_NUMS[]` non vide → reset label `EN COURS` sur toutes les issues
   → Retour Phase DEV, puis relance REVIEW (+ QA selon mode) en parallele

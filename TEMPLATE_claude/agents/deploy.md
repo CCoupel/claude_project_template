@@ -91,6 +91,8 @@ reference `commands/context/GITHUB.md` section 9). Deux formes d'ordre :
 - **QA Agent** (`Labels QA Agent (commands/context/GITHUB.md §9.14) : +QA-AGENT #12 #15 ; -QA-AGENT #18`) :
   creer le label s'il est absent, puis `--add-label` / `--remove-label "QA-AGENT"` ; aucun label de phase ni de lot touche ;
   `LABELS DONE`. Toute transition qui renvoie une issue en `EN COURS` / `PLANNING` retire aussi `QA-AGENT`.
+  Un message peut porter les deux ordres (`Labels validation humaine` puis `Labels QA Agent`, une ligne chacun, au
+  `TEST-WRITER DONE`) : les executer tous les deux, un seul `LABELS DONE`.
 - **Fermeture** (`CI verte : issues #12 #15 — fermeture selon issues.close_on (commands/context/GITHUB.md §9.5)`, ou `Fermeture
   validee (<GATE LOT LOT-N | GATE 4>) : issues #12 #15`) : lire `project-config.json` → `issues.close_on` (absent =
   `ci`) et appliquer §9.5 — `ci` : commentaire + `gh issue close` ; `validation` : commentaire seul sur CI verte,
