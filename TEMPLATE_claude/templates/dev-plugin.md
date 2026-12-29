@@ -150,7 +150,7 @@ describe('doSomething command', () => {
 {BUILD_CMD}
 
 # Tests — boucle DEV : seulement les tests lies a tes fichiers modifies
-# (`commands.test_related` / `commands.test_targeted`) ; suite complete ({TEST_CMD}) = QA + CI,
+# (`commands.test_related` / `commands.test_targeted`) ; suite complete ({TEST_CMD}) = qa (NR complete),
 # context/TEST_PLAN.md 15.10
 
 # Linter

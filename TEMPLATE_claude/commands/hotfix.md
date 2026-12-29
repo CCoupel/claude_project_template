@@ -47,7 +47,7 @@ Sinon -> workflow normal.
 [FIX] --> Correction minimale
     |
     v
-[TESTS CRITIQUES] --> Reproduction + tests `smoke`/`critical` (QA critique)
+[TESTS CRITIQUES] --> Reproduction + `smoke`/`critical` + NR des composants touches (QA critique)
     |
     v
 [BUILD] --> Compilation candidat
@@ -115,6 +115,9 @@ ordre `MILESTONE CADRAGE` au `deployer` ; milestone actif → son cadrage n'est 
 Uniquement (joues par `qa`, en parallele de la revue rapide) :
 - Test de reproduction du scenario casse (ecrit par test-writer, statut `regression`)
 - Lots tagues `smoke` et `critical` de `tests/INDEX.md`
+- **NR des composants touches** par le correctif (selection `context/TEST_PLAN.md` 15.3, `Base` = le tag de PROD
+  corrige) : tests unitaires et lots `regression` de ces composants — la CI ne jouant aucun test, c'est la seule
+  verification de non-regression avant la PROD
 - Build OK
 
 **Pas de suite complete avant PROD** — la NR complete tourne apres le DEPLOY PROD (voir ci-dessous).

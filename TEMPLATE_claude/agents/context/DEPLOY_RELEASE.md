@@ -52,7 +52,7 @@
 ```bash
 # 1. Verification
 git status  # Clean working directory
-# Aucun test ici : QA les a deja joues sur ce meme arbre git (context/TEST_PLAN.md 15.2, ledger
+# Aucun test ici : QA les a deja joues sur ce meme code (context/TEST_PLAN.md 15.2, ledger
 # _work/tests-ledger.md). Le BUILD ne fait que compiler/packager.
 
 # 2. Increment de version (a+1) — a la charge de build, independamment des commits
@@ -177,6 +177,14 @@ lit le `PRIVATE/` du checkout principal). Fichier designe absent : meme STOP (a 
 Si une variable attendue est absente au moment de l'executer : STOP, remonter au teamleader — ne
 jamais deviner ou coder une valeur en dur.
 
+**Jeton GitHub de l'environnement** : toute commande `git` / `gh` d'une tache PUBLISH ou DEPLOY X (push de
+branche ou de tag, release, `gh api`...) s'execute avec `CLAUDE_ENV=X` (`X` = `infrastructure.environments[].name`,
+ex. `PROD`) — en tete du bloc du fichier d'environnement (`export CLAUDE_ENV="X"`), ou en prefixe de chaque
+commande lancee a part (les variables ne survivent pas d'un appel Bash a l'autre). L'enveloppe `gh` prend alors le
+premier jeton trouve : `PRIVATE/X/github-token`, `PRIVATE/GLOBAL/github-token`, `$GH_TOKEN`, `$GITHUB_TOKEN`
+(`templates/launcher/env-yaml.md` §2.0). Hors PUBLISH / DEPLOY : pas de `CLAUDE_ENV`, l'ordre part de
+`PRIVATE/GLOBAL/`.
+
 Avant chaque etape [2. MECANISME] des taches PUBLISH/DEPLOY ci-dessous : charger les variables
 (ci-dessus), lire le fichier d'environnement correspondant (+ son compagnon s'il existe, les
 adaptations projet prevalent) et executer sa procedure telle quelle. Les variables
@@ -214,9 +222,11 @@ porte la determination de version, la verification documentation, le protocole d
 mecanisme — ne rien dupliquer ici.
 
 **Barriere PUBLISH PROD en `rebuild-ci`** : refuser de merger dans `main` et de taguer tant que le workflow de
-pre-validation (`ci-branch.yml`, `infra.md` §3bis C10 — il ne lance que `commands.ci`) n'est pas vert sur le **SHA
-exact** de la branche milestone : `gh run list --workflow ci-branch.yml --commit <sha>`. Un tag ne sert jamais de
+pre-validation (`ci-branch.yml`, `infra.md` §3bis C10/C12 — compilation seulement, aucun test) n'est pas vert sur le
+**SHA exact** de la branche milestone, ou sur un ancetre de meme code (seuls `testing.doc_only` ou le numero de version different : commit
+RETEX, etat, index, version — `same_code`, `context/TEST_PLAN.md` 15.6 ; script dans le fichier d'environnement). Un tag ne sert jamais de
 test ; apres un echec on corrige sur la branche, on ne retague pas (detail dans le fichier d'environnement).
+Les tests fonctionnels ne sont pas l'affaire de la CI : leur preuve est la NR complete VALIDATED de `qa` (ci-dessous).
 
 **Historique du milestone** (Tache MILESTONE, `context/GITHUB.md` 3.0bis), ecrit par toi sans ordre : DEPLOY QUALIF
 reussi → `🧪 en QUALIF — <X.Y.Z.a>` (cible `LOT-N` si l'ordre QUALIF porte `Lot : LOT-N`, sinon `milestone`) ; BUILD
@@ -387,7 +397,7 @@ Rollback PUBLISH ci-dessus plutôt que de corriger au niveau DEPLOY.
 ### BUILD
 
 - [ ] Branche milestone a jour avec main
-- [ ] Tests deja valides par QA sur cet arbre git (verdict VALIDATED) — **non rejoues au BUILD**
+- [ ] Tests deja valides par QA sur ce meme code (`same_code`, TEST_PLAN.md 15.6) (verdict VALIDATED) — **non rejoues au BUILD**
 - [ ] Version incrementee (`a+1`, a la charge de build — voir Etapes Detaillees BUILD etape 2)
 - [ ] Build reussi → `build/candidate_v<X.Y.Z>/<artefact>-<X.Y.Z.a>.<ext>` **a la racine du repo** (dossier non gitte, SANS `a` dans son nom ; artefact AVEC `a` — emplacement impose, jamais sous un sous-repertoire backend/monorepo, ne pas deroger)
 - [ ] Variables d'environnement configurees
@@ -395,9 +405,17 @@ Rollback PUBLISH ci-dessus plutôt que de corriger au niveau DEPLOY.
 ### PUBLISH PROD
 
 - [ ] Publication (`X.Y.Z.a`) validee en QUALIF (sauf hotfix)
-- [ ] Pre-validation CI (`ci-branch.yml`, `commands.ci`) verte sur le SHA exact a merger — pas de merge/tag sinon
+- [ ] Pre-validation CI (`ci-branch.yml`, `commands.ci` : compilation) verte sur le SHA exact a merger, ou sur un ancetre de meme code (`same_code` : seuls `testing.doc_only` / version different) — pas de merge/tag sinon
 - [ ] Mode `pr` : `release.verified.status` = `ok` (autorisation de creer et fusionner la PR verifiee a l'init) — sinon STOP, marche a suivre de `init-project.md` Etape 8c ; jamais de `--admin`
-- [ ] NR complete VALIDATED (`testing.full_regression_at` — `qa`, scope `regression-full`)
+- [ ] NR complete VALIDATED (`testing.full_regression_at` — `qa`, scope `regression-full`) portant **le meme code** que le SHA a merger (seuls `testing.doc_only` et le numero de version different) — sinon STOP, le code a change depuis la NR (seule preuve fonctionnelle : la CI ne joue aucun test). Hotfix : voir `commands/hotfix.md` (NR des composants touches avant PROD) :
+  ```bash
+  # same_code : fonction de reference de context/TEST_PLAN.md 15.6 (la definir d'abord, telle quelle)
+  OK=""; while IFS='|' read -r s scope verdict _; do
+    s=$(echo $s); [ "$(echo $scope)" = regression-full ] && [ "$(echo $verdict)" = VALIDATED ] || continue
+    same_code "$s" HEAD && { OK=$s; break; }
+  done < <(tac _work/tests-ledger.md)
+  echo "NR valable : ${OK:-AUCUNE -> STOP}"
+  ```
 - [ ] Performance acceptable
 - [ ] Securite verifiee
 - [ ] Documentation prete

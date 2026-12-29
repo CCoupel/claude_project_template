@@ -19,6 +19,7 @@ publication ici (principe BORE, `agents/infra.md` section 3).
 Une seule des trois selon la plateforme : `access.platform` (`heroku` / `railway` / `render`) vient de `project-config.json` (`/init-project` Etape 8b).
 
 ```bash
+export CLAUDE_ENV="{ENV_NAME}"   # jeton GitHub (git, gh) : PRIVATE/{ENV_NAME}/github-token d'abord — agents/context/DEPLOY_RELEASE.md
 # 1. Verification
 # Une publication ({ENV_NAME}) valide doit exister pour $VERSION.
 

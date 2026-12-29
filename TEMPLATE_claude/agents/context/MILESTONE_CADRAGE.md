@@ -40,9 +40,12 @@ resume du cadrage). Garde-fous **fixes**, identiques pour tous les milestones, q
 - **Reserve a l'utilisateur** (toujours une question, jamais en autonomie) : saisie d'identifiants ou de secrets, action PROD,
   action destructive ou irreversible, choix produit. Ce sont les cas `HUMAIN` de `agents/test-writer.md` : un lot qui en
   contient reste soumis au GATE LOT.
-- **Un lot est valide en autonomie** quand : QA `VALIDATED` (suite complete, NR du lot), audit sans constat critique ni haut
-  (`security` / `infra`), scenarios `AGENT` joues sans `ko`, CI verte, et **aucun scenario `HUMAIN`** dans le lot.
-- Tout autre cas (critere manquant, `ko`, `nt` sur un `AGENT`, prerequis absent) : le CDP s'arrete et le dit.
+- **Un lot sans scenario `HUMAIN` est valide en autonomie** selon la **table de decision du lot auto-valide**
+  (`agents/cdp.md`, « Validation humaine ou automatique » — source unique) : `VALIDATED` ou reserves hors perimetre →
+  on enchaine (issue par reserve) ; `ko` dans le perimetre → retour DEV (Cas A) ; scenario en echec hors perimetre →
+  `test-writer` le corrige ; critere intenable → repli valide au GATE 2 ; `nt` / prerequis absent → traite par la table.
+  **Aucune question**, sauf les cas reserves a l'utilisateur ci-dessus et un critere intenable sans repli valide. CI verte
+  avant la fermeture des issues (invariant).
 
 **Invariants — jamais desactivables**, quelle que soit l'intensite : milestone + branche `milestone/vX.Y.Z`,
 versionnement `X.Y.Z.a`, labels de phase, QA, CI verte avant fermeture des issues et avant merge, validation

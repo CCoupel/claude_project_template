@@ -23,9 +23,15 @@ n'y ecrit jamais). Un projet n'a **jamais les deux formats** d'un meme fichier :
 Le seuil v8.2.4 est celui du milestone de #437 : a ajuster ici (et dans `init-project.md`, Etape 9c) si la correction
 sort dans une autre version.
 
-Principe : **projet = sources + verrous + `env-template.yaml` + `env.yaml` ; derive = au conteneur**. Le dossier projet
-est partage (hote, autres conteneurs, autres machines) : ce que `setup` construit (`node_modules`, `.venv`, `target/`)
-depend de l'image (glibc/musl, chemins des interpreteurs) et doit rester prive au conteneur (`local:`).
+Principe : **projet = sources + verrous + `env-template.yaml` + `env.yaml` ; derive = reconstruit par `setup`**. Ce que
+`setup` construit (`node_modules`, `.venv`, `target/`) n'est jamais versionne (`.gitignore`, §3).
+
+**Jamais de `local` ni de `mounts` dans `env-template`** : Claude-Launcher ≥ v8 les **refuse sur un backend d'utilisateur**
+(« env.local : « local » n'est pas admis sur un backend d'utilisateur » — pas de volume anonyme ni de liaison hote, contrat
+du launcher `user-backends.md` §6 bis), et `env-template` est versionne avec le depot : un meme depot peut etre ouvert sur
+un backend d'administrateur comme d'utilisateur, et rien dans la session ne dit lequel. Un projet ouvert **seulement** sur
+un backend d'administrateur peut declarer lui-meme ses dossiers prives au conteneur dans `env.yaml` (`local: [...]`) — a
+ses risques : ce projet ne s'ouvrira plus sur un backend d'utilisateur.
 
 ## 1. Deux fichiers, deux proprietaires
 
@@ -59,11 +65,11 @@ reellement (et le socle, §2.0). Ce qui est optionnel ou propre au poste va dans
 | `setup` | Etapes executees une fois (et a chaque changement de `env-template.yaml`, `env.yaml` ou d'un `watch`), en utilisateur, dans le projet, `bash -e` | Socle + stack |
 | `watch` | Fichiers dont le **contenu** modifie rejoue `setup` seul (sans reinstaller les paquets) | Les verrous de dependances |
 | `on_start` | Etapes a chaque nouvelle session (jamais au rattachement) — a garder rapides | Non par defaut (`watch` couvre les verrous) |
-| `local` | Chemins relatifs au projet, **prives au conteneur** (volume qui masque le dossier partage) | Chaque dossier derive (§3) |
-| `mounts` | Dossiers en plus | Seulement si la stack l'exige (rare) |
+| `local` | Chemins relatifs au projet, **prives au conteneur** (volume qui masque le dossier partage) | **Interdite** (refusee sur un backend d'utilisateur ; `env.yaml` d'un projet admin seulement) |
+| `mounts` | Dossiers en plus | **Interdite** (meme raison) |
 | `prefer` | Backend prefere | **Interdite** |
 
-Contraintes des chemins `local` / `watch` : relatifs au projet, sans `..`, sans `:` ni `,`.
+Contraintes des chemins `watch` : relatifs au projet, sans `..`, sans `:` ni `,`.
 `PATH` du conteneur (setup, on_start, sessions) : `$HOME/.local/bin` en tete. `$HOME` est propre au conteneur
 (seule la config claude, `$CLAUDE_CONFIG_DIR` — ex-`~/.claude` —, est partagee) : caches pip/npm/go et outils installes
 sous `~/.local` n'y sont pas a declarer.
@@ -77,19 +83,32 @@ comprise). Chaque etape `setup` / `on_start` doit pouvoir etre rejouee **sans ef
 ### 2.0 Socle commun (tout projet)
 
 Present dans **chaque** `env-template.yaml`, quelle que soit la stack : outils dont le template lui-meme a besoin
-(`gh` : issues, PR, releases, panneau milestone ; `jq` : `/init-project`, hooks) et authentification git par `gh`
+(`gh` : issues, PR, releases, panneau milestone ; `jq` : `/init-project`, hooks ; `python3` : status line) et authentification git par `gh`
 (`$HOME` propre au conteneur, perdu a sa recreation).
 
 | Cle | Valeur |
 |-----|--------|
-| `packages` | `jq` |
+| `packages` | `jq`, `python3` |
 | `packages_by_manager` | apt : `gh` ; dnf : `gh` ; apk : `github-cli` |
-| `setup` (premiere etape) | `git config --global --get-all include.path \| grep -qxF "$PWD/PRIVATE/gitconfig" \|\| git config --global --add include.path "$PWD/PRIVATE/gitconfig"` |
+| `setup` (1re etape) | `git config --global --get-all include.path \| grep -qxF "$PWD/PRIVATE/gitconfig" \|\| git config --global --add include.path "$PWD/PRIVATE/gitconfig"` |
+| `setup` (2e etape) | `if [ -f .claude/gh-wrapper.sh ]; then install -D -m 755 .claude/gh-wrapper.sh ~/.local/bin/gh; fi` |
 
 `PRIVATE/gitconfig` (gitignore, `PRIVATE/`) : cree par `/init-project` depuis `templates/launcher/gitconfig` s'il est
-absent, **jamais ecrase** — git passe par `gh auth git-credential` pour github.com, jeton lu dans `$GH_TOKEN`, aucun
-secret dans le fichier. Le developpeur peut y ajouter sa config git personnelle. Fichier absent : git ignore
-l'inclusion sans erreur.
+absent, **jamais ecrase** — git passe par `gh auth git-credential` pour github.com, aucun secret dans le fichier.
+Le developpeur peut y ajouter sa config git personnelle. Fichier absent : git ignore l'inclusion sans erreur.
+
+**Jeton GitHub** (CLI `gh` et git, puisque git passe par `gh`) : enveloppe `~/.local/bin/gh` (en tete du `PATH`),
+installee par la 2e etape `setup` depuis `.claude/gh-wrapper.sh` (deploye par `/init-project` depuis
+`templates/launcher/gh-wrapper.sh`, gitignore, ecrase a chaque passage). Elle prend le **premier jeton trouve** :
+
+1. `PRIVATE/$CLAUDE_ENV/github-token` — environnement X : `CLAUDE_ENV=X`, pose par les taches PUBLISH / DEPLOY X ;
+2. `PRIVATE/GLOBAL/github-token` ;
+3. `$GH_TOKEN` (fourni par le launcher) ;
+4. `$GITHUB_TOKEN` ;
+
+puis le login `gh auth login` (repli natif de `gh`). Un fichier `github-token` = le jeton seul sur la premiere ligne
+(gitignore, `PRIVATE/`). Racine = depot principal du dossier courant (un worktree lit le `PRIVATE/` partage) ; hors
+depot, `gh` est inchange. Copie, jamais lien symbolique : l'enveloppe ne depend d'aucun projet.
 
 ### 2.1 Par manifeste
 
@@ -98,7 +117,7 @@ s'executer dans `D` s'ecrit en sous-shell `(cd D && ...)` : les etapes `setup` s
 `bash -e` lance depuis le projet, un `cd` nu deborderait sur les suivantes. Chaque etape est **idempotente** (rejouee
 a chaque changement d'un `watch`).
 
-| Manifeste dans `D` | `packages` (+ `packages_by_manager`) | `setup` | `local` | `watch` |
+| Manifeste dans `D` | `packages` (+ `packages_by_manager`) | `setup` | Dossier derive (`.gitignore`, §3) | `watch` |
 |--------------------|--------------------------------------|---------|---------|---------|
 | `package.json` + `package-lock.json` | `nodejs`, `npm` (§2.2) | `npm ci` | `D/node_modules` | `D/package-lock.json` |
 | `package.json` + `pnpm-lock.yaml` | idem | `command -v pnpm >/dev/null \|\| npm install -g --prefix ~/.local pnpm` puis `pnpm install --frozen-lockfile` | `D/node_modules` | `D/pnpm-lock.yaml` |
@@ -114,10 +133,10 @@ a chaque changement d'un `watch`).
 | Dependances natives (`node-gyp`, cgo, `psycopg`, `bcrypt`...) | apt : `build-essential` ; dnf : `gcc gcc-c++ make` ; apk : `build-base` (+ en-tetes : `libpq-dev` / `libpq-devel` / `postgresql-dev`...) | — | — | — |
 
 Autres stacks (Etape 5d, `dev-generic`) : meme logique — paquets de la chaine, `setup` d'installation des
-dependances depuis le verrou, dossier de dependances/sorties natives en `local`, verrou en `watch`.
+dependances depuis le verrou, dossier de dependances/sorties natives ignore par git (§3), verrou en `watch`.
 
-Sorties de build **natives** (binaires, `target/`) → `local`. Sorties portables (`dist/` JS, `build/` du candidat
-BUILD) : **non** — elles sont lues hors conteneur (publish/deploy).
+Sorties de build **natives** (binaires, `target/`) : dossier derive, ignore par git. Sorties portables (`dist/` JS,
+`build/` du candidat BUILD) : lues hors conteneur (publish/deploy), deja couvertes par le `.gitignore` du template.
 
 ### 2.2 Versions de la chaine
 
@@ -145,7 +164,7 @@ Version requise = dans l'ordre `.nvmrc` / `.node-version` / `engines.node`, dire
 `commands.env` (Etape 9b) concerne l'hote : un `PATH` vers un dossier absent du conteneur est sans effet — rien a
 adapter.
 
-## 3. Dossiers derives (`local`)
+## 3. Dossiers derives (ignores par git, jamais en `local`)
 
 Lister les dossiers existants **et attendus** (un par manifeste du §2), y compris en sous-dossier :
 
@@ -156,8 +175,8 @@ find . -path ./.git -prune -o -name node_modules -prune -o -path ./TEMPLATE_clau
   \( -name package.json -o -name 'requirements*.txt' -o -name pyproject.toml -o -name go.mod -o -name Cargo.toml \) -print
 ```
 
-- `venv/` existant (nom non standard) : le garder tel quel dans `local` et dans les etapes `setup`.
-- `target/` sans `Cargo.toml` voisin (ex. Maven) : selon la stack — sorties natives → `local`.
+- `venv/` existant (nom non standard) : le garder tel quel dans le `.gitignore` et dans les etapes `setup`.
+- `target/` sans `Cargo.toml` voisin (ex. Maven) : selon la stack — sorties natives → dossier derive.
 - Projet neuf sans manifeste : partir des reponses aux Etapes 2-5 et des repertoires sources (`src_dir`, frontend) ;
   l'Etape d1j regenerera `env-template.yaml` quand les manifestes existeront.
 
@@ -171,9 +190,9 @@ les conteneurs pour rien. Forme canonique :
    # Généré par le template (/init-project) — NE PAS MODIFIER : réécrit à chaque passage.
    # Ajouts propres au projet : .claude-launcher/env.yaml (fusionné par Claude-Launcher ≥ v5.5.0).
    ```
-2. **Cles** dans l'ordre `image`, `packages`, `packages_by_manager`, `setup`, `watch`, `on_start`, `local`, `mounts` ;
-   cle vide omise.
-3. **Listes de valeurs** (`packages`, valeurs de `packages_by_manager`, `watch`, `local`) en style flux `[a, b]`,
+2. **Cles** dans l'ordre `image`, `packages`, `packages_by_manager`, `setup`, `watch`, `on_start` ; cle vide omise ;
+   **jamais** `local`, `mounts` ni `prefer` (§1).
+3. **Listes de valeurs** (`packages`, valeurs de `packages_by_manager`, `watch`) en style flux `[a, b]`,
    sans doublon, triees (`LC_ALL=C sort`) ; `packages_by_manager` : gestionnaires dans l'ordre `apt`, `dnf`, `apk`,
    une ligne chacun (`  apt: [build-essential, gh]`).
 4. **`setup`** en liste bloc, dans un ordre fixe : socle (§2.0), puis chaines d'outils (§2.2 : Node, Go, Python/uv,
@@ -200,9 +219,8 @@ elif command -v yq >/dev/null; then yq . .claude-launcher/env-template.yaml >/de
 Puis :
 - `PRIVATE/gitconfig` absent → `mkdir -p PRIVATE && cp TEMPLATE_claude/templates/launcher/gitconfig PRIVATE/gitconfig`
   (present : jamais touche) ; `git check-ignore -q PRIVATE/gitconfig` doit reussir.
-- `.gitignore` : chaque chemin `local` doit etre ignore (le moteur cree un dossier vide servant de point de montage
-  dans le projet) — `git check-ignore -q <chemin>/ || echo "/<chemin>/" >> .gitignore` (`node_modules/`, `.venv/`
-  generiques deja presents : rien a ajouter).
+- `.gitignore` : chaque dossier derive (§3) doit etre ignore — `git check-ignore -q <chemin>/ || echo "/<chemin>/" >> .gitignore`
+  (`node_modules/`, `.venv/` generiques deja presents : rien a ajouter).
 - `env.yaml` absent → **ne pas le creer** (`env-template.yaml` suffit au launcher, qui cree lui-meme un squelette).
   Present → **jamais modifie** (hors migration, §5).
 
@@ -213,9 +231,9 @@ identique a l'octet pres) :
 
 1. **Pas d'en-tete** (JSON n'a pas de commentaire) : `env-template.json` est reconnu comme propriete du template par son
    nom et par `launcher_env.file`. Aucune cle `_comment`, aucune date.
-2. **Cles** dans l'ordre `image`, `packages`, `packages_by_manager`, `setup`, `watch`, `on_start`, `local`, `mounts` ;
-   cle vide omise. `packages_by_manager` : `apt`, `dnf`, `apk`.
-3. **Listes de valeurs** (`packages`, valeurs de `packages_by_manager`, `watch`, `local`) : tableau sur **une ligne**
+2. **Cles** dans l'ordre `image`, `packages`, `packages_by_manager`, `setup`, `watch`, `on_start` ; cle vide omise ;
+   jamais `local`, `mounts` ni `prefer` (§1). `packages_by_manager` : `apt`, `dnf`, `apk`.
+3. **Listes de valeurs** (`packages`, valeurs de `packages_by_manager`, `watch`) : tableau sur **une ligne**
    (`["a", "b"]`), sans doublon, trie (`LC_ALL=C sort`).
 4. **`setup`** : tableau, un element par etape, dans l'ordre du §4 point 4 (l'ordre des etapes est celui du tableau,
    celui des commandes celui de `run` ; jamais de dictionnaire `{ "nom": [...] }`, dont le JSON ne garantit pas l'ordre).
@@ -317,7 +335,10 @@ Concerne un projet dont `env.yaml` etait genere par le template : `project-confi
 1. **G** = `env-template.yaml` genere pour la stack actuelle (§4) ; **E** = `env.yaml` actuel.
 2. Retirer de E chaque element present dans G : paquets, entrees de `packages_by_manager` (par gestionnaire),
    etapes `setup` / `on_start` **identiques au texte pres** (espaces de fin et forme `- |` / une ligne normalisees),
-   `watch`, `local`, `mounts` de meme `path` **et** meme `ro`. Une liste videe disparait.
+   `watch`, `mounts` de meme `path` **et** meme `ro`. Une liste videe disparait. **`local`** : retirer aussi chaque chemin
+   qui est un dossier derive du §3 (`node_modules`, `.venv`, `venv`, `target`, y compris en sous-dossier) — genere par
+   une version anterieure du template, il n'a plus d'equivalent dans G et ferait refuser l'ouverture sur un backend
+   d'utilisateur ; un autre chemin `local` (ajout manuel) est garde et signale (« refuse sur un backend d'utilisateur »).
 3. `image` : egale dans E et G → retiree de E ; differente → **gardee** dans E (choix explicite du projet ou du
    launcher, elle l'emporte) et signalee.
 4. Le reste de E (ajouts manuels, `prefer`, commentaires de l'utilisateur) reste dans `env.yaml` — edition du texte
@@ -367,7 +388,8 @@ question, sans recommander « Migrer » d'office).
 | `env.json` deja converti | Objets seulement | Rien a proposer |
 | Second passage, stack inchangee | `env-template.yaml` deja a jour | `cmp` identique : **fichier non reecrit** (mtime inchange, aucun rejeu du `setup`) ; `env.yaml` non touche |
 | Refus de migration | Comme « a migrer », reponse « Plus tard » | Aucun fichier modifie ; `launcher_env` inchange (pas de `file`) ; question reposee au prochain passage |
-| Nouveau manifeste | `web/package.json` + verrou apparus | `env-template.yaml` regenere (ajout `local`, `watch`, etape `npm ci`) ; `env.yaml` non touche |
+| Nouveau manifeste | `web/package.json` + verrou apparus | `env-template.yaml` regenere (ajout `watch`, etape `npm ci` ; `web/node_modules` ignore par git) ; `env.yaml` non touche |
+| `env-template` d'une version anterieure avec `local` / `mounts` | Ouverture refusee sur un backend d'utilisateur (« env.local : « local » n'est pas admis… ») | `env-template` regenere **sans** `local` ni `mounts` (diff montre leur retrait), dossiers derives gardes au `.gitignore` ; `env.yaml` non touche — s'il contient lui-meme `local` / `mounts`, le signaler (« a retirer pour un backend d'utilisateur ») sans le modifier |
 | `env.yaml` du launcher seul | Squelette ou `image` ecrits par le launcher, `launcher_env` absent | `env-template.yaml` cree ; `env.yaml` **non touche** (pas de migration : il n'etait pas gere par le template) |
 
 Exemple de `env-template.yaml` (Go + React dans `server-go/web/`) :
@@ -376,13 +398,14 @@ Exemple de `env-template.yaml` (Go + React dans `server-go/web/`) :
 # Généré par le template (/init-project) — NE PAS MODIFIER : réécrit à chaque passage.
 # Ajouts propres au projet : .claude-launcher/env.yaml (fusionné par Claude-Launcher ≥ v5.5.0).
 image: docker.io/library/debian:12
-packages: [jq, nodejs, npm]
+packages: [jq, nodejs, npm, python3]
 packages_by_manager:
   apt: [build-essential, gh]
   dnf: [gcc, gcc-c++, gh, make]
   apk: [build-base, github-cli]
 setup:
   - git config --global --get-all include.path | grep -qxF "$PWD/PRIVATE/gitconfig" || git config --global --add include.path "$PWD/PRIVATE/gitconfig"
+  - if [ -f .claude/gh-wrapper.sh ]; then install -D -m 755 .claude/gh-wrapper.sh ~/.local/bin/gh; fi
   - |
     V=1.23.4; A=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
     [ "$(~/.local/go/bin/go env GOVERSION 2>/dev/null)" = "go$V" ] || { rm -rf ~/.local/go; curl -fsSL https://go.dev/dl/go$V.linux-$A.tar.gz | tar -xz -C ~/.local; }
@@ -390,7 +413,8 @@ setup:
   - (cd server-go && go mod download)
   - (cd server-go/web && npm ci)
 watch: [server-go/go.sum, server-go/web/package-lock.json]
-local: [server-go/web/node_modules]
 ```
+
+(`server-go/web/node_modules` : ignore par git, jamais en `local`.)
 
 (Les etapes `setup` forment un seul script lance depuis le projet : `cd` toujours en sous-shell.)

@@ -996,6 +996,18 @@ traitement habituel (constat bloquant, retour DEV, §9.1) ; l'issue repartie en 
 au prochain `QA DONE — agent` (ordre recalcule a chaque pre-jeu : ajout **et** retrait). Une issue sans scenario
 `AGENT` ne porte jamais ce label (un label `QA-CHROME` herite d'un milestone en cours est remplace par `QA-AGENT` au premier ordre).
 
+**Au `TEST-WRITER DONE` aussi (type de test defini ou redefini)** — dans le **meme message** que l'ordre §9.13, une ligne
+`Labels QA Agent (GITHUB.md §9.14) : -QA-AGENT #…` pour chaque issue qui porte le label et (a) n'a plus aucun scenario
+`AGENT` dans `tests/procedures/` (retype `AUTO` / `HUMAIN`, scenario supprime), ou (b) figure dans la ligne `Scenarios revus`
+du DONE (scenario cree, modifie ou retype : le jeu precedent ne vaut plus). Le label revient au prochain `QA DONE — agent`.
+Jamais d'ajout `+QA-AGENT` a ce moment : seul un jeu `ok` le pose. Rien a retirer : pas de ligne `QA-AGENT`.
+
+```bash
+# Issues encore citees par un scenario AGENT / issues portant QA-AGENT dans le lot
+grep -rh '^\*\*Execution\*\* : AGENT' tests/procedures/ | grep -o '#[0-9]\+' | sort -u
+gh issue list --milestone "<milestone>" --label "LOT-N" --label "QA-AGENT" --state all --json number --jq '.[].number'
+```
+
 ```bash
 gh label create "QA-AGENT" --color "1d76db" --description "Scenarios AGENT joues par la QA (sans ko)"   # si absent
 gh issue edit <numero> --add-label "QA-AGENT"

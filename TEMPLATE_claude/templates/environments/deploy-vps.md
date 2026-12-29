@@ -18,6 +18,7 @@ Port SSH (`access.port`, defaut 22) et unites a redemarrer (`deploy.services`, o
 viennent de `project-config.json` (`/init-project` Etape 8b) : seules les unites listees sont redemarrees.
 
 ```bash
+export CLAUDE_ENV="{ENV_NAME}"   # jeton GitHub (git, gh) : PRIVATE/{ENV_NAME}/github-token d'abord — agents/context/DEPLOY_RELEASE.md
 ENV_JSON=$(jq -c --arg n "{ENV_NAME}" '.infrastructure.environments[] | select(.name==$n)' .claude/project-config.json)
 SSH_PORT=$(echo "$ENV_JSON" | jq -r '.access.port // 22')
 SERVICES=$(echo "$ENV_JSON" | jq -r '(.deploy.services // ["app"]) | join(" ")')

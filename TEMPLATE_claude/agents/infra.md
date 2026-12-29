@@ -177,7 +177,7 @@ Le pipeline de release n'est **pas copie d'un modele** : il est produit (ou audi
 `/init-project` (init, reinitialisation) et par `infra` (Mode Modification / Mode Validation).
 
 **Entrees** : `.claude/project-config.json` (stack backend/frontend/firmware/plugin, `version_file`,
-`commands.{build,test,lint,audit}`, `infrastructure.environments[]` dont `publish.pipeline`), systeme CI/CD
+`commands.{build,typecheck}`, `infrastructure.environments[]` dont `publish.pipeline`), systeme CI/CD
 choisi (GitHub Actions → `.github/workflows/release.yml` ; GitLab CI → `.gitlab-ci.yml`), livrables
 attendus (binaire, image de conteneur, paquet npm/PyPI, firmware, extension, archive...).
 
@@ -187,26 +187,27 @@ attendus (binaire, image de conteneur, paquet npm/PyPI, firmware, extension, arc
 |---|----------|
 | C1 | Se declencher sur le tag SemVer `v*` (rebuild deterministe depuis le commit fige du tag — BORE (b)) |
 | C2 | **Le tag `vX.Y.Z` fait foi** pour la version : la valeur est extraite du tag (jamais calculee en CI — ni `git describe`, ni numero de run, ni date) et son format SemVer est verifie. Le pipeline **verifie sans jamais modifier** que `version_file` et le manifeste de chaque composant (`package.json`, `pyproject.toml`, `Cargo.toml`, firmware, `manifest.json`...) sont egaux a cette valeur ; echec bloquant avant tout build. Nom des livrables, tags d'image et titre de la Release derivent de cette seule valeur |
-| C3 | Utiliser la **meme procedure de build** que `commands.build` (jamais une variante) et rejouer les controles bloquants en appelant **uniquement `commands.ci`** (`CI_CMD`, voir C11) — pas une liste d'etapes propre au workflow |
+| C3 | Utiliser la **meme procedure de build** que `commands.build` (jamais une variante) et rejouer les controles bloquants en appelant **uniquement `commands.ci`** (`CI_CMD`, voir C11) — pas une liste d'etapes propre au workflow. **Aucun test fonctionnel en CI** (C12) |
 | C4 | Produire un livrable par type declare, nomme `<artefact>-<X.Y.Z>.<ext>` (+ somme de controle) |
 | C5 | Creer la GitHub Release (ou GitLab Release) du tag avec les notes extraites de `CHANGELOG.md`/milestone et les livrables en pieces jointes |
 | C6 | Permissions minimales (ex. GitHub : `contents: write` seulement si necessaire), versions d'actions epinglees |
 | C7 | Aucun secret en clair : `secrets.*` / variables CI uniquement ; noms alignes sur `.env.example` |
 | C8 | Ne pas deployer : le pipeline s'arrete a la publication des livrables (le deploiement reste `deploy`) |
 | C9 | Chemin = `infrastructure.environments[].publish.pipeline` pour l'environnement en `rebuild-ci` |
-| C10 | **CI de pre-validation, sans publier** : un workflow distinct du workflow de release (`.github/workflows/ci-branch.yml`, GitLab : job `ci-branch`) se declenche sur le push de `milestone/*` **et** a la demande (`workflow_dispatch`), et ne contient que `run: $CI_CMD` (C11) — **sans publier ni deployer**, permissions en lecture seule. Son verdict (vert / non vert) conditionne la fermeture des issues passees `DONE` (`commands/context/GITHUB.md` §8.2) **et** la barriere de `deploy` avant merge/tag (`PUBLISH PROD`, voir `agents/deploy.md`) : un tag ne sert jamais de test |
-| C11 | **Un script unique `CI_CMD`** (`commands.ci` dans `project-config.json`, ex. `scripts/ci.sh`) porte toutes les etapes de la CI : build, lint/vet, tests (avec detecteur de course quand la stack en a un), audit de securite des dependances (`commands.audit`), build du frontend. Le workflow de release (C3) et celui de pre-validation (C10) n'ont que `run: $CI_CMD` ; `qa` et `deploy` l'appellent aussi en local. Aucune etape n'existe uniquement en CI ou uniquement en local (ecart local/CI interdit) ; une garde dependante de l'environnement (reseau, droits, outils) **se declare** par un saut explicite et visible (`SKIP: <raison>`), jamais par un echec d'un seul cote |
+| C10 | **CI de pre-validation, sans publier** : un workflow distinct du workflow de release (`.github/workflows/ci-branch.yml`, GitLab : job `ci-branch`) se declenche sur le push de `milestone/*` **et** a la demande (`workflow_dispatch`), et ne contient que `run: $CI_CMD` (C11) — **sans publier ni deployer**, permissions en lecture seule. Son verdict (vert / non vert) atteste que **le code pousse compile** ; il conditionne la fermeture des issues passees `DONE` (`commands/context/GITHUB.md` §8.2) **et** la barriere de `deploy` avant merge/tag (`PUBLISH PROD`, voir `agents/deploy.md`) : un tag ne sert jamais de test |
+| C11 | **Un script unique `CI_CMD`** (`commands.ci` dans `project-config.json`, ex. `scripts/ci.sh`) porte toutes les etapes de la CI, **et seulement celles-ci** : build (`commands.build`), controles du compilateur (typecheck / vet : `commands.typecheck` s'il existe), build du frontend. **Il ne contient ni tests, ni lint, ni audit de dependances** : les tests sont joues par `qa` (`commands/context/TEST_PLAN.md` §15), le lint par les `dev-*` (et `qa` avant la NR complete), l'audit par `qa` une fois par milestone. Le workflow de release (C3) et celui de pre-validation (C10) n'ont que `run: $CI_CMD` ; `deploy` le lance en local pour reproduire un echec de CI. Aucune etape n'existe uniquement en CI ou uniquement en local ; une garde dependante de l'environnement (reseau, droits, outils) **se declare** par un saut explicite et visible (`SKIP: <raison>`), jamais par un echec d'un seul cote |
+| C12 | **Role de la CI : le code fourni compile et il est correctement livre — rien d'autre.** Compile : C10, C11. Correctement livre : version du tag = fichiers de version (C2), build identique a `commands.build` (C3), livrables nommes + sommes de controle (C4), **verification de chaque livrable produit** (present, taille non nulle ; binaire executable sur l'architecture du runner : il demarre et `--version` rend la version du tag), Release creee (C5). Les tests fonctionnels sont garantis par `qa` (QA par lot, NR complete) et la QUALIF : un pipeline qui joue des tests, du lint ou un audit est un **ECART** (a retirer, voir « Audit ») |
 
 **Generation** (aucun pipeline existant) : ecrire d'abord le script `CI_CMD` (C11, `commands.ci`), puis composer les
 workflows : pre-validation (C10, `run: $CI_CMD`) et release (setup de la chaine d'outils a la version du projet,
-`run: $CI_CMD`, packaging, release), puis **afficher le fichier a
+`run: $CI_CMD`, packaging, verification des livrables (C12), release), puis **afficher le fichier a
 l'utilisateur pour validation avant de l'ecrire**. Valider la syntaxe si l'outil existe (`actionlint`,
 `gitlab-ci-lint`) ; sinon le signaler. Ne jamais inventer de version d'outil, de secret ou de chemin :
 les lire dans la config ou remonter la question au teamleader (`BLOQUE` + questions/options, format
 `TEAMMATES_PROTOCOL.md` — il la pose a l'utilisateur via `AskUserQuestion`). `TEMPLATE_claude/templates/workflows/release-go-react.yml`
 est un **exemple de reference** du niveau attendu, pas un modele a copier tel quel.
 
-**Audit** (pipeline existant — `.github/workflows/*.y*ml`, `.gitlab-ci.yml`) : evaluer C1 a C11, un verdict
+**Audit** (pipeline existant — `.github/workflows/*.y*ml`, `.gitlab-ci.yml`) : evaluer C1 a C12, un verdict
 par exigence (`CONFORME` / `ECART` / `NON APPLICABLE`), en citant le fichier et la ligne. Ne jamais modifier
 un pipeline existant sans accord. Si des ecarts : `BLOQUE` au teamleader avec une question et 3 options — corriger (patch minimal, diff affiche),
 garder tel quel (ecart consigne dans le rapport), ou regenerer (le teamleader la pose via `AskUserQuestion`). Un pipeline sans declencheur sur tag `v*`, qui

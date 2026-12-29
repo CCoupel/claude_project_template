@@ -19,6 +19,7 @@ Docker ou depot interne (branches commentees ci-dessous) :
 | `REGISTRY_USER` / `REGISTRY_PASSWORD` | `docker login` avant `docker push` (variante Docker) |
 
 ```bash
+export CLAUDE_ENV="{ENV_NAME}"   # jeton GitHub (git, gh) : PRIVATE/{ENV_NAME}/github-token d'abord — agents/context/DEPLOY_RELEASE.md
 # 1. Verification
 test -d "$BUILD_DIR" || { echo "Aucun candidat trouve — executer /build d'abord"; exit 1; }
 

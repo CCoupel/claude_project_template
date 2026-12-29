@@ -1885,7 +1885,7 @@ Claude-Launcher NG2 (**≥ v5.5.0**) execute le projet dans un conteneur bootstr
 `.claude-launcher/` : **`env-template.yaml`**, propriete du template — regenere entierement a chaque passage, sans
 fusion, de facon deterministe — et **`env.yaml`**, propriete du projet — le template n'y ecrit **jamais** (hors
 migration) et ne le cree pas. Le launcher fusionne config du launcher → `env-template.yaml` → `env.yaml`. Reference
-complete (contrat de fusion, socle commun `gh`/`jq`/`PRIVATE/gitconfig`, correspondance stack → contenu, versions de
+complete (contrat de fusion, socle commun `gh`/`jq`/`python3`/`PRIVATE/gitconfig`, correspondance stack → contenu, versions de
 chaine, forme canonique, migration, cas d'essai) : **`TEMPLATE_claude/templates/launcher/env-yaml.md`** — la lire
 avant cette etape.
 
@@ -1918,10 +1918,10 @@ avec v8.2.0 – v8.2.3 : rien n'est converti, avertissement « mettre a jour le 
    ```
    AskUserQuestion : "Environnement conteneur Claude-Launcher (.claude-launcher/env-template.yaml) — <cree | regenere : diff | inchange> ?"
    - Generer (Recommande si .claude-launcher/ existe ou launcher NG2 detecte) — ecrit env-template.yaml (env.yaml
-     jamais cree ni touche), PRIVATE/gitconfig s'il manque, chemins `local` au .gitignore
+     jamais cree ni touche), PRIVATE/gitconfig s'il manque, dossiers derives au .gitignore (jamais de `local`)
    - Ne pas generer (Recommande sinon) — projet execute sur l'hote ; launcher_env.status = declined (l'Etape d1j
      ne reposera la question que si un fichier apparait dans .claude-launcher/)
-   (Autre : ajuster la stack — paquets, version de chaine, dossiers local ; un ajout propre au projet va dans env.yaml)
+   (Autre : ajuster la stack — paquets, version de chaine ; un ajout propre au projet va dans env.yaml)
    ```
    `launcher_env.status` = `managed` sans `launcher_env.file` (`env.yaml` genere par une version anterieure du
    template) : jouer d'abord la **migration** (reference §5 : diff des deux fichiers, confirmation, « Plus tard » =
@@ -2111,6 +2111,7 @@ deplacement est fait a la Finalisation (sous-section « Elements prives »), apr
     "frontend": ["vitest"],
     "e2e": ["playwright"],
     "components": { "<composant>": ["<glob des sources du composant>"] },
+    "doc_only": ["*.md", "docs/**", ".claude/**", "tests/INDEX.md", "tests/METRICS.md", "tests/procedures/**"],
     "regression_at_qa": "gated",
     "full_regression_at": "qualif",
     "coverage_min": 70,
@@ -2132,7 +2133,7 @@ deplacement est fait a la Finalisation (sous-section « Elements prives »), apr
     "test": "<TEST_CMD>",
     "lint": "<LINT_CMD>",
     "audit": "<AUDIT_CMD>",
-    "ci": "<CI_CMD : script unique de la CI, ex. scripts/ci.sh>",
+    "ci": "<CI_CMD : script unique de la CI (compilation + livraison, aucun test), ex. scripts/ci.sh>",
     "typecheck": "<TYPECHECK_CMD>",
     "coverage": "<COVERAGE_CMD>",
     "test_fast": "<TEST_FAST_CMD>",
@@ -2190,7 +2191,7 @@ Valeurs a deriver si elles ne sont pas fournies explicitement :
 | `commands.test` | Stack : `go test ./...` / `npm test` / `pytest` |
 | `commands.lint` | Stack : `golangci-lint run` / `npm run lint` / `ruff check .` |
 | `commands.audit` | Stack : `govulncheck ./...` / `npm audit` / `pip-audit` |
-| `commands.ci` | `CI_CMD` : **script unique** de la CI (defaut `scripts/ci.sh`, genere par l'etape "3. Workflow CI/CD" s'il n'existe pas) enchainant build, lint/vet, tests (+ detecteur de course si la stack en a un), `commands.audit`, build frontend. Appele par les workflows (release et pre-validation), `qa` et `deploy` — voir `agents/infra.md` §3bis C11 |
+| `commands.ci` | `CI_CMD` : **script unique** de la CI (defaut `scripts/ci.sh`, genere par l'etape "3. Workflow CI/CD" s'il n'existe pas) enchainant **seulement** build (`commands.build`), controles du compilateur (`commands.typecheck` / vet) et build frontend — **ni tests, ni lint, ni audit** (role de la CI : compilation et livraison ; les tests sont joues par `qa`). Appele par les workflows (release et pre-validation) et par `deploy` pour reproduire un echec — voir `agents/infra.md` §3bis C11, C12 |
 | `commands.typecheck` | Frontend TS : `npm run typecheck` / `tsc --noEmit` — vide sinon |
 | `commands.coverage` | Stack : `go test -cover ./...` / `npm run test -- --coverage` / `pytest --cov` |
 | `marketing.site` | Defaut `"auto"` : un site marketing est attendu (branche `gh-pages`, uniquement — `MARKETING/` en est le worktree git, jamais un dossier de la branche de code) ; s'il n'existe pas, l'agent marketing declenche une initialisation (questions de cadrage + maquette). `false` = ordre direct de ne pas avoir de site (le CDP dispatche `PREPARE ... — SANS SITE`) |
@@ -2204,7 +2205,8 @@ Valeurs a deriver si elles ne sont pas fournies explicitement :
 | `commands.test_fast` | **Obsolete** (conserve s'il existe, plus utilise par les dev-*) : il relancait toute la suite hors tag `slow`. Remplace par `commands.test_related` / `commands.test_targeted` |
 | `commands.test_targeted` | Tests d'un sous-ensemble, `{TARGETS}` = fichiers ou dossiers (lots QA, paquets touches par un dev, tests du test-writer). Stack : `go test {TARGETS}` / `npx vitest run {TARGETS}` / `pytest {TARGETS}` |
 | `commands.smoke` | Optionnel : tests tagues `smoke` (verification post-deploy). Absent → `curl /health` |
-| `testing.components` | Composant → globs de sources (ex. `"http_server": ["server-go/internal/server/**"]`) — sert a selectionner les NR impactees (`context/TEST_PLAN.md` 15.3). Derive de l'arborescence detectee (Etape 0) ; a defaut, un composant par dossier de premier niveau de `src_dir` |
+| `testing.components` | Composant → globs de sources (ex. `"http_server": ["server-go/internal/server/**"]`) — sert a selectionner, a chaque cycle QA, les tests des lots precedents et les NR a rejouer (seulement si leur composant est touche, `context/TEST_PLAN.md` 15.3). Derive de l'arborescence detectee (Etape 0) ; a defaut, un composant par dossier de premier niveau de `src_dir`. Un fichier modifie hors de tout composant fait tout rejouer (defaut sur) : un mapping precis = moins de tests rejoues. Absent = aucune selection (tout est rejoue) |
+| `testing.doc_only` | Globs git des fichiers **sans effet sur le build ni les tests**. Un commit qui ne touche qu'eux ne fait rejouer aucun test (journal par « meme code », `context/TEST_PLAN.md` 15.6) ni la CI avant merge. Defaut : `*.md` (Markdown a la racine seulement), `docs/**`, `.claude/**`, `tests/INDEX.md`, `tests/METRICS.md`, `tests/procedures/**`. Retirer tout chemin embarque dans le binaire (`go:embed`, site genere depuis `docs/`) |
 | `testing.regression_at_qa` | Defaut `gated` (`gated` \| `parallel` \| `none`) — `context/TEST_PLAN.md` 15.3 |
 | `testing.full_regression_at` | Defaut `qualif` (`qualif` \| `build` \| `prod`) — `context/TEST_PLAN.md` 15.4 |
 | `testing.coverage_min` | Defaut `70` (seuil minimal de couverture, en %) |
@@ -2365,18 +2367,20 @@ projet peuvent etre en alerte, pour ne pas reposer a chaque sync une question de
 ### 3. Workflow CI/CD
 
 Le pipeline de release n'est plus copie d'un modele : il est **audite s'il existe, genere sinon**, selon le
-contrat de `TEMPLATE_claude/agents/infra.md` section 3bis (exigences C1 a C11). Si l'utilisateur a repondu
+contrat de `TEMPLATE_claude/agents/infra.md` section 3bis (exigences C1 a C12 — role de la CI : **compilation et
+livraison, aucun test**, C12). Si l'utilisateur a repondu
 « Aucun » a l'Etape 7, ne rien faire.
 
 1. **Detecter** : `.github/workflows/*.y*ml`, `.gitlab-ci.yml`.
-2. **Pipeline existant → audit** : evaluer C1-C11 (verdict `CONFORME` / `ECART` / `NON APPLICABLE`, fichier et ligne
+2. **Pipeline existant → audit** : evaluer C1-C12 (verdict `CONFORME` / `ECART` / `NON APPLICABLE`, fichier et ligne
    cites), afficher le tableau, puis AskUserQuestion :
    - Corriger les ecarts (Recommande) — patch minimal, diff affiche et valide avant ecriture
    - Garder tel quel — ecarts consignes dans le rapport final (un ecart C1/C5 reste signale comme bloquant
      pour le mode `rebuild-ci`)
    - Regenerer — remplace le pipeline apres sauvegarde (`.bak`)
    Ne jamais ecraser ni modifier sans reponse.
-3. **Aucun pipeline → generation** : ecrire d'abord le script `CI_CMD` (`commands.ci`, C11) s'il n'existe pas, puis
+3. **Aucun pipeline → generation** : ecrire d'abord le script `CI_CMD` (`commands.ci`, C11 : build + controles du
+   compilateur + build frontend, sans tests ni lint ni audit) s'il n'existe pas, puis
    generer **deux workflows** qui n'y font que `run: $CI_CMD` : pre-validation `.github/workflows/ci-branch.yml`
    (C10 : push `milestone/*` + `workflow_dispatch`, lecture seule, sans publier) et release. Composer le pipeline a partir de `project-config.json` (stack, livrables,
    `version_file`, `commands.*`) en suivant le contrat, l'afficher, le faire valider (AskUserQuestion :
@@ -2647,13 +2651,27 @@ Si l'Etape 9c a retenu « Generer » (ou si `launcher_env.file` est pose) : migr
 (`env.yaml` allege par Edit, `templates/launcher/env-yaml.md` §5) et la conversion des etapes de `env.json` si elle a
 ete acceptee (§4ter, `jq`), puis ecrire `.claude-launcher/env-template.yaml`
 **seulement si son contenu change** (reference §4 : forme canonique, `cmp`), verifier la syntaxe, creer
-`PRIVATE/gitconfig` s'il manque, ignorer les points de montage `local` (apres la fusion du `.gitignore` ci-dessus).
-`env.yaml` / `env.json` : jamais crees, jamais modifies hors migration (§5) et conversion des etapes (§4ter).
+`PRIVATE/gitconfig` s'il manque, deployer l'enveloppe `gh` (ordre de recherche du jeton GitHub :
+`PRIVATE/$CLAUDE_ENV/github-token` > `PRIVATE/GLOBAL/github-token` > `$GH_TOKEN` > `$GITHUB_TOKEN`, reference §2.0 —
+`.claude/gh-wrapper.sh` ecrase a chaque passage, installe tout de suite en `~/.local/bin/gh` si la session tourne
+dans le conteneur, sinon par l'etape `setup` au prochain demarrage), ignorer les dossiers derives (`node_modules`,
+`.venv`, `target`… reference §3, apres la fusion du `.gitignore` ci-dessus). `env-template` ne contient **jamais** `local`
+ni `mounts` : Claude-Launcher les refuse sur un backend d'utilisateur (reference §1) ; un `env-template` anterieur qui en
+avait est regenere sans. `env.yaml` / `env.json` : jamais crees, jamais modifies hors migration (§5) et conversion des etapes (§4ter) —
+s'ils contiennent `local` / `mounts`, le signaler au rapport (« refuse sur un backend d'utilisateur »).
 
 ```bash
 [ -f PRIVATE/gitconfig ] || { mkdir -p PRIVATE && cp TEMPLATE_claude/templates/launcher/gitconfig PRIVATE/gitconfig; }
+cp TEMPLATE_claude/templates/launcher/gh-wrapper.sh .claude/gh-wrapper.sh && chmod +x .claude/gh-wrapper.sh
+# Dans le conteneur (meme detection que l'Etape 9d) : installer sans attendre le prochain setup. Sur l'hote : rien.
+if [ -f /.dockerenv ] || [ -f /run/.containerenv ] || [ -n "$KUBERNETES_SERVICE_HOST" ] || case "$HOSTNAME" in claude-launcher-*) true;; *) false;; esac; then
+  install -D -m 755 .claude/gh-wrapper.sh ~/.local/bin/gh && echo "✓ ~/.local/bin/gh (enveloppe jeton GitHub)"
+fi
 git check-ignore -q PRIVATE/gitconfig || echo "⚠ PRIVATE/ non ignore par le .gitignore"
-for l in $LOCAL_PATHS; do git check-ignore -q "$l/" || echo "/$l/" >> .gitignore; done
+for l in $DERIVED_PATHS; do git check-ignore -q "$l/" || echo "/$l/" >> .gitignore; done   # dossiers derives (reference §3)
+for f in .claude-launcher/env.yaml .claude-launcher/env.json; do
+  [ -f "$f" ] && grep -qE '^(local|mounts):|"(local|mounts)"[[:space:]]*:' "$f" && echo "⚠ $f : local/mounts refuses sur un backend d'utilisateur (Claude-Launcher ≥ v8)"
+done
 git check-ignore -q .claude-launcher/env-template.yaml && echo "⚠ .claude-launcher/ ignore par le .gitignore — env-template.yaml et env.yaml doivent etre versionnes"
 ```
 
@@ -2796,15 +2814,17 @@ TESTS_INDEX_EOF
 [ -f tests/METRICS.md ] || cat > tests/METRICS.md <<'TESTS_METRICS_EOF'
 # Metriques de tests
 
-> Une ligne par verdict QA (tenu par le CDP) — sert a mesurer le taux de retours dus a la regression.
+> Une ligne par verdict QA (tenu par le CDP) — sert a mesurer le taux de retours dus a la regression. `manques` : echecs
+> de la NR complete sur un test non selectionne a son lot (`context/TEST_PLAN.md` 15.3) — un chiffre qui monte = corriger `testing.components`.
 
-| Date | Milestone | Feature | Cycle | Verdict | feature | regression | quarantaine | environnement | flaky |
-|------|-----------|---------|-------|---------|---------|------------|-------------|---------------|-------|
+| Date | Milestone | Feature | Cycle | Verdict | feature | regression | quarantaine | environnement | flaky | manques |
+|------|-----------|---------|-------|---------|---------|------------|-------------|---------------|-------|---------|
 TESTS_METRICS_EOF
 ```
 
-Si `testing.regression_at_qa`, `testing.full_regression_at`, `testing.coverage_min` ou `testing.lot_max_tests` sont absents de
-`project-config.json` (projet existant), les ajouter avec leurs valeurs par defaut (migration additive).
+Si `testing.regression_at_qa`, `testing.full_regression_at`, `testing.coverage_min`, `testing.lot_max_tests` ou `testing.doc_only` sont absents de
+`project-config.json` (projet existant), les ajouter avec leurs valeurs par defaut (migration additive). `tests/METRICS.md`
+existant sans colonne `manques` : l'ajouter en fin d'en-tete et de ligne de separation (lignes existantes inchangees).
 
 #### Labels GitHub de suivi de phase
 
@@ -2857,7 +2877,7 @@ TAGS=$(( $(git tag --list 'v*' | wc -l) + $(git ls-remote --tags origin 'v*' | w
 | # | Titre | Corps (resume) | Condition |
 |---|-------|----------------|-----------|
 | 1 | `Squelette du projet` | Arborescence `<SRC_DIR>`, `<BUILD_CMD>` et `<TEST_CMD>` qui passent (meme a vide), lint, `<VERSION_FILE>` a `0.1.0` | toujours |
-| 2 | `Pipeline CI/CD de release` | Premier run vert du pipeline genere/audite (contrat `agents/infra.md` §3bis, C1-C11), script `commands.ci` | CI/CD ≠ "Aucun" (Etape 7) |
+| 2 | `Pipeline CI/CD de release` | Premier run vert du pipeline genere/audite (contrat `agents/infra.md` §3bis, C1-C12), script `commands.ci` | CI/CD ≠ "Aucun" (Etape 7) |
 | 3 | `Publication et deploiement <ENV>` | `publish.mode` et `deploy.mechanism` du premier environnement (`infrastructure.environments[0]`, ex. QUALIF) operationnels de bout en bout | au moins un environnement (Etape 8) |
 | 4 | `Documentation initiale (README)` | Objectif, installation, lancement, tests, contribution | toujours |
 | 5+ | Un cas d'usage v1 par issue | Titre = cas d'usage (q6, fiche `docs/CADRAGE.md`) ; corps = probleme central (q2), solution (q5), hors perimetre (q7) ; labels `feature` + `roadmap` | `initialized_from` = `workshop` ou `brief` (questionnaire rapide : les ajouter ensuite via `/backlog`) |
@@ -2929,6 +2949,25 @@ fi
 mv .claude/settings.json.tmp .claude/settings.json
 echo "✓ .claude/settings.json — teamleader : $TL_MODEL / $TL_EFFORT"
 ```
+
+**Status line** : `TEMPLATE_claude/statusline/statusline-command.sh` est déployé (généré, gitignoré, **toujours
+écrasé** à l'init comme à la sync) en `.claude/statusline-command.sh` — affiche `user@host:<cwd> | <repo>:<branche> |
+<modèle>:<effort> | <barre> <% de contexte>` (dépendance : `python3`, socle des paquets du conteneur). La clé `statusLine` de `settings.json` n'est écrite
+**que si elle est absente** : une status line déjà choisie par le projet n'est jamais remplacée.
+
+```bash
+cp TEMPLATE_claude/statusline/statusline-command.sh .claude/statusline-command.sh && chmod +x .claude/statusline-command.sh
+if jq -e 'has("statusLine")' .claude/settings.json >/dev/null; then
+  echo "  statusLine deja definie dans .claude/settings.json — conservee"
+else
+  jq '.statusLine={"type":"command","command":"bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/statusline-command.sh\""}' \
+    .claude/settings.json > .claude/settings.json.tmp && mv .claude/settings.json.tmp .claude/settings.json
+  echo "✓ .claude/settings.json — statusLine → .claude/statusline-command.sh"
+fi
+```
+
+> La status line reste vide tant que la confiance du dossier (trust) n'est pas acceptée, et ne prend effet qu'au
+> prochain lancement de la session.
 
 > Les teammates n'ont rien ici : leur modèle/effort (frontmatter du template, surchargé par le compagnon) est résolu
 > et passé explicitement au spawn par `/start-session`.
@@ -3200,18 +3239,23 @@ d2, d3, d3b et d5 pour les agents.
 #### Etape d1c — Audit du pipeline CI/CD de release
 
 Appliquer l'etape "3. Workflow CI/CD" (sections Generation de la Configuration) en mode audit : detecter le
-pipeline, evaluer C1-C11 (`agents/infra.md` section 3bis), proposer corrections ou generation si absent. Ne rien
+pipeline, evaluer C1-C12 (`agents/infra.md` section 3bis), proposer corrections ou generation si absent. Ne rien
 modifier sans reponse de l'utilisateur ; ne pas re-poser l'Etape 7 si le systeme CI/CD est deja connu.
 
 **Migration CI_CMD / pre-validation (projet deja initialise)** — a faire si `commands.ci` est absent de
-`project-config.json` ou si C10/C11 sont en `ECART` :
+`project-config.json` ou si C10/C11/C12 sont en `ECART` :
 
 1. **Config** : ajouter `commands.ci` (cle absente des configs anterieures ; `project-config.json` est par
    ailleurs conserve tel quel). Valeur proposee : `scripts/ci.sh` s'il existe, sinon ce chemin a creer.
-2. **Script `CI_CMD`** : s'il n'existe pas, le deriver des etapes du workflow de release existant
-   (build, vet/lint, tests, audit, build web — plus `commands.build/test/lint/audit`), l'afficher, puis
+   Ajouter aussi `testing.doc_only` avec sa valeur par defaut s'il est absent (migration additive).
+2. **Script `CI_CMD`** : s'il n'existe pas, le deriver des etapes de **compilation** du workflow de release existant
+   (build, typecheck/vet, build web — plus `commands.build` / `commands.typecheck`), l'afficher, puis
    AskUserQuestion : Ecrire (Recommande) / Modifier / Passer. Ne rien ecrire sans reponse ; ne jamais
    inventer une etape absente du workflow ni de la config.
+   **Script existant qui joue des tests, du lint ou un audit** (convention anterieure : CI = suite complete) → ecart C12 :
+   proposer (diff affiche, sauvegarde `.bak`) de retirer ces etapes — elles sont jouees par `qa` (QA par lot, NR complete
+   avec lint et audit) — AskUserQuestion : Retirer (Recommande) / Garder tel quel. « Garder » est consigne dans le rapport
+   (ecart C12 : la CI rejoue des tests deja joues par `qa`, chaque push coute la duree d'une suite complete).
 3. **Workflow de pre-validation** : s'il n'existe pas, generer `.github/workflows/ci-branch.yml` (C10 : push
    `milestone/*` + `workflow_dispatch`, lecture seule, `run: $CI_CMD`), meme validation utilisateur.
 4. **Workflow de release existant** : proposer (jamais impose, diff affiche, sauvegarde `.bak`) de reduire
@@ -4113,7 +4157,8 @@ surcharge projet n'est jamais signale. A faire avant d6b, qui reporte le modele/
 
 Appliquer la sous-section **"Settings Claude Code"** (section Finalisation) : création de `.claude/settings.json`
 s'il est absent, puis écriture des clés dérivées `model` / `effortLevel` du teamleader (compagnon
-`teamleader.md` > `teamleader.template.md`). Les autres clés sont conservées. Afficher l'ancienne et la nouvelle
+`teamleader.md` > `teamleader.template.md`). Les autres clés sont conservées. Redéploiement de
+`.claude/statusline-command.sh` (écrasé) et clé `statusLine` ajoutée seulement si absente. Afficher l'ancienne et la nouvelle
 valeur si elles diffèrent — un changement ici n'est effectif qu'au prochain lancement de la session (le rappeler
 dans le rapport).
 

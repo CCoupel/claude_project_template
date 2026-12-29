@@ -43,6 +43,7 @@ TEMPLATE_claude/             # Racine de tous les composants template
 ├── INITIALIZATION.md        # Documentation du processus d'init
 ├── CLAUDE_TEMPLATE.md       # Template de CLAUDE.md pour les projets cibles
 ├── .template-source.json    # Référence GitHub pour le fetch
+├── statusline/              # Status line → .claude/statusline-command.sh (python3, statusLine ajoutée si absente)
 ├── commands/                # Commandes slash (/.feature, /bugfix, /deploy...)
 │   └── context/             # Contextes partagés (COMMON.md, GITHUB.md...)
 ├── agents/                  # Agents spécialisés (cdp, qa, deploy, marketing...)
@@ -62,6 +63,7 @@ TEMPLATE_claude/             # Racine de tous les composants template
     ├── mockup/maquette-propositions.exemple.html  # modèle du brouillon de maquette à onglets (case « Retenir » + commentaires) du GATE 2
     ├── launcher/env-yaml.md  # stack → .claude-launcher/env-template.yaml (conteneur Claude-Launcher NG2 ≥ v5.5.0)
     ├── launcher/gitconfig    # modèle de PRIVATE/gitconfig (git → gh)
+    ├── launcher/gh-wrapper.sh  # enveloppe ~/.local/bin/gh : jeton PRIVATE/<ENV> > PRIVATE/GLOBAL > GH_TOKEN > GITHUB_TOKEN
     ├── rulesets/             # rulesets GitHub de référence (release-main.json, release-tags.json) — /init-project Étape 8c
     └── workflows/
         └── release-go-react.yml  # exemple de référence (le pipeline est audité/généré par infra)
@@ -114,7 +116,7 @@ Ils sont copiés tels quels dans `.claude/` — le dossier `TEMPLATE_claude/` su
 ### Pipeline CI/CD de release
 
 Pas de modèle par stack : `/init-project` audite le pipeline existant ou le génère, selon le contrat
-`TEMPLATE_claude/agents/infra.md` §3bis (C1-C11). Faire évoluer le contrat = modifier cette section.
+`TEMPLATE_claude/agents/infra.md` §3bis (C1-C12 ; la CI garantit compilation et livraison, les tests sont joués par `qa`). Faire évoluer le contrat = modifier cette section.
 `templates/workflows/release-go-react.yml` reste un exemple de référence.
 
 ### Placeholders dans les templates

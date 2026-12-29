@@ -20,6 +20,7 @@ sans toucher aux autres (base de donnees, services tiers...) ; vide = tout le co
 selon `access.host`.
 
 ```bash
+export CLAUDE_ENV="{ENV_NAME}"   # jeton GitHub (git, gh) : PRIVATE/{ENV_NAME}/github-token d'abord — agents/context/DEPLOY_RELEASE.md
 # 0. Acces (valides au cadrage / par infra — `access` de project-config.json) : runtime, hote, services
 ENV_JSON=$(jq -c --arg n "{ENV_NAME}" '.infrastructure.environments[] | select(.name==$n)' .claude/project-config.json)
 RUNTIME=$(echo "$ENV_JSON" | jq -r '.access.runtime // "docker"')          # docker | podman

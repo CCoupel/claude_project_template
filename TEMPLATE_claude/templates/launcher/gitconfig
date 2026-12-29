@@ -1,6 +1,7 @@
 # Config git personnelle, sur le stockage partagé : incluse par le ~/.gitconfig de chaque conteneur
 # (étape setup de .claude-launcher/env-template.yaml). Le $HOME d'un conteneur lui est propre et se perd à sa recréation.
-# Aucun secret : gh lit le jeton dans $GH_TOKEN à chaque appel. Créé par /init-project s'il est absent, jamais écrasé.
+# Aucun secret : git demande le jeton à gh, dont l'enveloppe ~/.local/bin/gh le prend dans l'ordre PRIVATE/$CLAUDE_ENV/github-token,
+# PRIVATE/GLOBAL/github-token, $GH_TOKEN, $GITHUB_TOKEN (templates/launcher/env-yaml.md §2.0). Créé par /init-project s'il est absent, jamais écrasé.
 [credential "https://github.com"]
 	helper =
 	helper = !gh auth git-credential

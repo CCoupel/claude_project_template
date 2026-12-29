@@ -91,6 +91,8 @@ reference `commands/context/GITHUB.md` section 9). Deux formes d'ordre :
 - **QA Agent** (`Labels QA Agent (commands/context/GITHUB.md §9.14) : +QA-AGENT #12 #15 ; -QA-AGENT #18`) :
   creer le label s'il est absent, puis `--add-label` / `--remove-label "QA-AGENT"` ; aucun label de phase ni de lot touche ;
   `LABELS DONE`. Toute transition qui renvoie une issue en `EN COURS` / `PLANNING` retire aussi `QA-AGENT`.
+  Un message peut porter les deux ordres (`Labels validation humaine` puis `Labels QA Agent`, une ligne chacun, au
+  `TEST-WRITER DONE`) : les executer tous les deux, un seul `LABELS DONE`.
 - **Fermeture** (`CI verte : issues #12 #15 — fermeture selon issues.close_on (commands/context/GITHUB.md §9.5)`, ou `Fermeture
   validee (<GATE LOT LOT-N | GATE 4>) : issues #12 #15`) : lire `project-config.json` → `issues.close_on` (absent =
   `ci`) et appliquer §9.5 — `ci` : commentaire + `gh issue close` ; `validation` : commentaire seul sur CI verte,
@@ -154,7 +156,7 @@ Rien a commiter → `WORKFLOW DONE` « inchange ». Repondre `WORKFLOW DONE` + S
 
 Le teamleader ne pousse jamais et ne lit jamais la CI lui-meme (ni `git push`, ni `gh run`) : c'est toi. Verifier que
 l'arbre est commite (`WORKFLOW COMMIT` fait avant), `git push origin <branche>`, puis attendre le verdict de la CI de
-validation sur le SHA exact (`gh run list --branch <branche> --commit <sha>` / `gh run watch`). Reponse :
+pre-validation (compilation seulement, `agents/infra.md` §3bis C12) sur le SHA exact (`gh run list --branch <branche> --commit <sha>` / `gh run watch`). Reponse :
 
 ```
 SendMessage({ to: "team-lead", content: "PUSH DONE\nVerdict : <OK|KO> — CI <success|failure|cancelled|…> sur <sha court>\nConformité : <conforme|écart : …>\nRun : <url>\nSHA : <sha>" })

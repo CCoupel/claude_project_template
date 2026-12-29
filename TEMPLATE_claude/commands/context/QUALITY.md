@@ -103,16 +103,19 @@ Ce fichier centralise les patterns partages par les commandes `/code-review`, `/
 
 Boucle DEV : tests lies aux fichiers modifies (`commands.test_related`, `{FILES}`) ou tests cibles
 (`commands.test_targeted`, `{TARGETS}` = fichiers ou dossiers) ; duree des suites (chaine native, petits paquets,
-runner regle) : voir `context/TEST_PLAN.md` section 15 (15.10). Un scope deja VALIDATED sur le meme arbre git n'est pas rejoue
-(`_work/tests-ledger.md`).
+runner regle) : voir `context/TEST_PLAN.md` section 15 (15.10). Un scope deja VALIDATED sur le meme code (hors
+`testing.doc_only` et numero de version) n'est pas rejoue (`_work/tests-ledger.md`, TEST_PLAN.md 15.6). Selection d'un cycle QA (lot courant,
+lots precedents et NR seulement si leur composant est touche, chaque cible une fois) : TEST_PLAN.md 15.3.
 
-### 7bis. CI_CMD et tests de timing
+### 7bis. Role de la CI et tests de timing
 
-- `commands.ci` (`CI_CMD`) est le **script unique** de la CI (build, lint, tests + detecteur de course, audit,
-  build web) : QA, deploy et les workflows l'appellent tous (`agents/infra.md` §3bis C11).
+- **La CI garantit que le code fourni compile et qu'il est correctement livre — aucun test.** `commands.ci` (`CI_CMD`)
+  est le script unique de la CI (build, controles du compilateur, build web) appele par les workflows ; `deploy` le
+  lance en local pour reproduire un echec (`agents/infra.md` §3bis C11, C12). Les tests fonctionnels sont garantis par
+  QA (par lot, puis NR complete — seule execution de toute la suite sur le code livre) et par la QUALIF.
 - Tests de timing : pas de sondage de port ni d'attente fixe ; attentes par evenement avec de larges delais ;
-  jamais de rebind d'un port ephemere libere (`context/DEVELOPMENT.md`). QA les rejoue en conditions de
-  runner (2 CPU, charge) ; un test instable est `flaky` (une relance max, `context/COMMON.md`).
+  jamais de rebind d'un port ephemere libere (`context/DEVELOPMENT.md`). QA les rejoue dans la NR complete, en ordre
+  aleatoire et en conditions de runner (2 CPU) ; un test instable est `flaky` (une relance max, `context/COMMON.md`).
 
 ---
 
