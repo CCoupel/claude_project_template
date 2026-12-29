@@ -1909,10 +1909,10 @@ touche (le launcher le convertit lui-meme en `env.json`). Jamais les deux format
    ```
    AskUserQuestion : "Environnement conteneur Claude-Launcher (.claude-launcher/env-template.yaml) — <cree | regenere : diff | inchange> ?"
    - Generer (Recommande si .claude-launcher/ existe ou launcher NG2 detecte) — ecrit env-template.yaml (env.yaml
-     jamais cree ni touche), PRIVATE/gitconfig s'il manque, chemins `local` au .gitignore
+     jamais cree ni touche), PRIVATE/gitconfig s'il manque, dossiers derives au .gitignore (jamais de `local`)
    - Ne pas generer (Recommande sinon) — projet execute sur l'hote ; launcher_env.status = declined (l'Etape d1j
      ne reposera la question que si un fichier apparait dans .claude-launcher/)
-   (Autre : ajuster la stack — paquets, version de chaine, dossiers local ; un ajout propre au projet va dans env.yaml)
+   (Autre : ajuster la stack — paquets, version de chaine ; un ajout propre au projet va dans env.yaml)
    ```
    `launcher_env.status` = `managed` sans `launcher_env.file` (`env.yaml` genere par une version anterieure du
    template) : jouer d'abord la **migration** (reference §5 : diff des deux fichiers, confirmation, « Plus tard » =
@@ -2642,8 +2642,11 @@ Si l'Etape 9c a retenu « Generer » (ou si `launcher_env.file` est pose) : migr
 `PRIVATE/gitconfig` s'il manque, deployer l'enveloppe `gh` (ordre de recherche du jeton GitHub :
 `PRIVATE/$CLAUDE_ENV/github-token` > `PRIVATE/GLOBAL/github-token` > `$GH_TOKEN` > `$GITHUB_TOKEN`, reference §2.0 —
 `.claude/gh-wrapper.sh` ecrase a chaque passage, installe tout de suite en `~/.local/bin/gh` si la session tourne
-dans le conteneur, sinon par l'etape `setup` au prochain demarrage), ignorer les points de montage `local` (apres la
-fusion du `.gitignore` ci-dessus). `env.yaml` : jamais cree, jamais modifie hors migration.
+dans le conteneur, sinon par l'etape `setup` au prochain demarrage), ignorer les dossiers derives (`node_modules`,
+`.venv`, `target`… reference §3, apres la fusion du `.gitignore` ci-dessus). `env-template` ne contient **jamais** `local`
+ni `mounts` : Claude-Launcher les refuse sur un backend d'utilisateur (reference §1) ; un `env-template` anterieur qui en
+avait est regenere sans. `env.yaml` : jamais cree, jamais modifie hors migration — s'il contient `local` / `mounts`, le
+signaler au rapport (« refuse sur un backend d'utilisateur »).
 
 ```bash
 [ -f PRIVATE/gitconfig ] || { mkdir -p PRIVATE && cp TEMPLATE_claude/templates/launcher/gitconfig PRIVATE/gitconfig; }
@@ -2653,7 +2656,10 @@ if [ -f /.dockerenv ] || [ -f /run/.containerenv ] || [ -n "$KUBERNETES_SERVICE_
   install -D -m 755 .claude/gh-wrapper.sh ~/.local/bin/gh && echo "✓ ~/.local/bin/gh (enveloppe jeton GitHub)"
 fi
 git check-ignore -q PRIVATE/gitconfig || echo "⚠ PRIVATE/ non ignore par le .gitignore"
-for l in $LOCAL_PATHS; do git check-ignore -q "$l/" || echo "/$l/" >> .gitignore; done
+for l in $DERIVED_PATHS; do git check-ignore -q "$l/" || echo "/$l/" >> .gitignore; done   # dossiers derives (reference §3)
+for f in .claude-launcher/env.yaml .claude-launcher/env.json; do
+  [ -f "$f" ] && grep -qE '^(local|mounts):|"(local|mounts)"[[:space:]]*:' "$f" && echo "⚠ $f : local/mounts refuses sur un backend d'utilisateur (Claude-Launcher ≥ v8)"
+done
 git check-ignore -q .claude-launcher/env-template.yaml && echo "⚠ .claude-launcher/ ignore par le .gitignore — env-template.yaml et env.yaml doivent etre versionnes"
 ```
 

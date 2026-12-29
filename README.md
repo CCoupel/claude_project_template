@@ -39,8 +39,11 @@ template ; `packages`, `packages_by_manager`, `watch`, `local` réunis ; `setup`
 template, projet) ; `mounts` réunis par `path` (`ro` de `env.yaml` prioritaire) ; `prefer` réservé à `env.yaml`.
 Avec **Claude-Launcher ≥ v8.2**, le template génère `env-template.json` (même contenu en JSON, ancien YAML supprimé) ; le launcher convertit lui-même `env.yaml` en `env.json`.
 Un projet ne peut pas retirer un élément du template : `env-template.yaml` ne contient que ce que la stack exige —
-paquets, `setup` rejouable sans effet de bord (`npm ci`, venv, toolchain Go…), verrous en `watch`, dossiers dérivés en
-`local` (`node_modules`, `.venv`, y compris en sous-dossier, privés au conteneur) — plus un **socle commun** à tous
+paquets, `setup` rejouable sans effet de bord (`npm ci`, venv, toolchain Go…), verrous en `watch` ; les dossiers dérivés
+(`node_modules`, `.venv`, `target`, y compris en sous-dossier) sont ignorés par git, **jamais déclarés en `local`** — ni
+`mounts` : Claude-Launcher ≥ v8 les refuse sur un backend d'utilisateur (« env.local : « local » n'est pas admis… »), et
+un `env-template` d'une version antérieure qui en contenait est régénéré sans (la migration de `env.yaml` retire aussi
+les `local` qu'un ancien template y avait écrits) — plus un **socle commun** à tous
 les projets : `gh`, `jq`, `python3` (status line), et l'inclusion de `PRIVATE/gitconfig` (créé s'il manque, gitignoré : git s'authentifie par
 `gh`, sans secret dans le fichier) dans le `~/.gitconfig` du conteneur, et l'enveloppe `~/.local/bin/gh` qui fixe
 l'**ordre de recherche du jeton GitHub** (CLI `gh` et git) : `PRIVATE/<ENV>/github-token` pendant les tâches
