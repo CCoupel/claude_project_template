@@ -3121,7 +3121,7 @@ Configuration :
                  | non definie — a choisir avant toute publication (relancer /init-project, option d)
 - Prive        : PRIVATE/ (gitignore) — N deplaces, N attendus a fournir : <chemins>
                  rotation recommandee (deja pousse) : <elements | aucun>
-- Conteneur    : .claude-launcher/env-template.yaml <cree | regenere | inchange | non genere> — local : <chemins> ;
+- Conteneur    : .claude-launcher/env-template.yaml <cree | regenere | inchange | non genere> — dossiers derives ignores : <chemins> ;
                  env.yaml <non touche | migre (image <x> gardee)> ; env.json <non touche | etapes converties | conversion reportee
                  | ⚠ etapes multi-lignes, launcher < v8.2.4> ; necessite Claude-Launcher ≥ v5.5.0 ;
                  <⚠ outil version socle < requis | rien a signaler>   (Etape 9c)
@@ -3515,7 +3515,7 @@ Lecture seule ici :
 Lecture seule ici : jouer la detection et la composition de l'Etape 9c (`templates/launcher/env-yaml.md`).
 - `launcher_env.status` = `declined` et aucun fichier dans `.claude-launcher/` → rien (`[=] env-template.yaml — non gere`).
 - `launcher_env.file` pose → comparer le fichier compose a `env-template.yaml` (`cmp`) : identique → `[=] env-template.yaml` ;
-  sinon `[~] env-template.yaml — <diff court : local web/node_modules, watch web/package-lock.json...>`.
+  sinon `[~] env-template.yaml — <diff court : watch web/package-lock.json, setup (cd web && npm ci)...>`.
 - `launcher_env.status` = `managed` sans `file` (`env.yaml` genere par fusion additive, convention anterieure) →
   `[⇄] env.yaml → env-template.yaml + env.yaml — migration : <N elements retires de env.yaml, image <x> gardee,
   ⚠ etapes divergentes gardees> (necessite Claude-Launcher ≥ v5.5.0)`.
@@ -3751,7 +3751,7 @@ Synchronisation depuis github.com/<repo>
   [=] planner, test-writer, code-reviewer, qa, doc-updater, deployer, security, infra (8 inchangés)
 
   Environnement conteneur (etape d1j) :
-  [~] .claude-launcher/env-template.yaml — local web/node_modules, watch web/package-lock.json
+  [~] .claude-launcher/env-template.yaml — watch web/package-lock.json, setup (cd web && npm ci)
 
   Ouverture dans Chrome (etape d1k) :
   [=] ouverture Chrome — fournie par Claude-Launcher : / ↔ http://localhost:8081 (url)
